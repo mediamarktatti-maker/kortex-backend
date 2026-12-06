@@ -1,0 +1,40 @@
+{
+  "install_id": "<redactado: sha256 dexter:<machine-id>[:32]>",
+  "app_version": "3.5.3",
+  "platform": "linux",
+  "arch": "x64",
+  "channel": "prod",
+  "events": [
+    {
+      "event": "dropped",
+      "at": "2026-12-06T10:49:11.562Z",
+      "release": {
+        "id": "prod-20261121T053940Z-ef84e45",
+        "channel": "prod",
+        "app_version": "3.3.7",
+        "built_at": "2026-11-21T05:39:40.963Z",
+        "commit": "ef84e457599aa24f314e94df9d90b418eab45f75",
+        "files": 364,
+        "bytes": 52408703
+      },
+      "reason": "main_mismatch"
+    },
+    {
+      "event": "seen",
+      "at": "2026-12-06T10:49:11.812Z",
+      "release": {
+        "id": "prod-20261121T053940Z-ef84e45",
+        "channel": "prod",
+        "app_version": "3.3.7",
+        "built_at": "2026-11-21T05:39:40.963Z",
+        "commit": "ef84e457599aa24f314e94df9d90b418eab45f75",
+        "files": 364,
+        "bytes": 52408703
+      },
+      "reason": "main_mismatch",
+      "data": {
+        "fits": false
+      }
+    }
+  ]
+}

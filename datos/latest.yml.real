@@ -1,0 +1,8 @@
+version: 3.5.4
+files:
+  - url: Dexter-Windows-3.5.4-Setup.exe
+    sha512: 4V3jXqadpmw6/jfqS6ZEtNs8Gz8L7w6JMNrb/TMUQK3IKU9HhvKXxOo92ltUUWgd8yhkn4fwA2xfmQ3UjJP+xA==
+    size: 115048880
+path: Dexter-Windows-3.5.4-Setup.exe
+sha512: 4V3jXqadpmw6/jfqS6ZEtNs8Gz8L7w6JMNrb/TMUQK3IKU9HhvKXxOo92ltUUWgd8yhkn4fwA2xfmQ3UjJP+xA==
+releaseDate: '2026-12-06T12:29:13.513Z'
