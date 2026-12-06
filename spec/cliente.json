@@ -1,0 +1,269 @@
+{
+ "spec": "dexter-clon-backend",
+ "version": "1.0",
+ "fecha": "2026-12-06",
+ "app": {
+  "nombre_interno": "moderai-desktopapp",
+  "version_instalada": "3.5.3",
+  "electron": "30.5.1",
+  "js_total_lineas_beautificado_v4": 500037
+ },
+ "base_url_backend": {
+  "principal": "https://dexter-backend-prod.up.railway.app/v1",
+  "raiz_sin_v1": "https://dexter-backend-prod.up.railway.app",
+  "alternativa": "https://dexterbackend-production.up.railway.app",
+  "definiciones_en_cliente": [
+   {
+    "archivo": "dexter-forense/fuente/src-main/main.js",
+    "linea": 31200,
+    "contexto": "Ine(): designer execution base, literal con /v1"
+   },
+   {
+    "archivo": "dexter-forense/fuente/src-main/main.js",
+    "linea": 69199,
+    "contexto": "const QD: base OTA / desktop/ui-updates, literal con /v1"
+   },
+   {
+    "archivo": "dexter-forense/fuente/src-renderer/assets/index-DPvWmDWj.js",
+    "linea": 22387,
+    "contexto": "cV(): devuelve tZ().url si migracion beta, si no el literal sin /v1"
+   },
+   {
+    "archivo": "dexter-forense/fuente/src-renderer/assets/index-DPvWmDWj.js",
+    "linea": 122350,
+    "contexto": "D9e(): literal sin /v1 + '/v1' (base para Dt)"
+   },
+   {
+    "archivo": "dexter-forense/fuente/src-renderer/assets/index-DPvWmDWj.js",
+    "lineas": "195937-195938",
+    "contexto": "yRt(): reescritura OBS beta: https://dexter.up.railway.app y https://widgets.up.railway.app"
+   }
+  ],
+  "override_migracion_beta": {
+   "localStorage_key": "dexter.betaMigration.moved",
+   "funcion": "tZ() en renderer (contexto en backend-hunt/r2-cliente/context-tZ.txt)",
+   "nota": "En la copia beautificada entregada, tZ() devuelve url/key como literales VACIOS (redactados en el forense): la URL y clave reales de migracion NO estan en el material. NO VERIFICADO."
+  }
+ },
+ "headers_que_envia_el_cliente": {
+  "Vn()": {
+   "definicion": "renderer index-DPvWmDWj.js, funcion Vn linea 22395 (cV 22383, w1e 22391, dV 22399, tZ 22373)",
+   "headers": [
+    "X-API-Key: <clave fallback embebida; valor NO reproducido>",
+    "X-Client-Timezone: <zona IANA del sistema, via Intl.DateTimeFormat().resolvedOptions().timeZone>"
+   ],
+   "nota": "w1e() devuelve tZ().key si hay migracion, si no el literal fallback del cliente."
+  },
+  "Da()": {
+   "definicion": "renderer index-DPvWmDWj.js, funcion Da linea 80685 (helper autenticado)",
+   "headers": [
+    "Authorization: Bearer <token sesion Clerk via getToken()>",
+    "X-Billing-Direct: 1",
+    "X-Billing-Free: 2",
+    "...Vn() (X-API-Key + X-Client-Timezone)",
+    "Content-Type: application/json (solo si hay body)",
+    "Idempotency-Key: <uuid o Date.now()-random, solo si la llamada es idempotente>"
+   ]
+  },
+  "main_POST_desktop_ui-updates": {
+   "definicion": "fuente/src-main/main.js (cerca de QD, linea ~69199)",
+   "headers": [
+    "Content-Type: application/json",
+    "X-API-Key: <misma fallback>",
+    "X-Client-Version: <app.getVersion()>",
+    "X-Client-Platform: <process.platform>"
+   ]
+  },
+  "otros_headers_vistos": [
+   "X-Client-Type / X-Client-Platform / X-Client-Version (algunas llamadas, via xm() — xm() es Math.round segun correccion huecos, NO constructor de cabeceras)",
+   "X-Checksum-Sha2 (validacion de checksum del updater en main.js:41031, 41048, 67478, 67495)",
+   "X-Sentry-Rate-Limits (SDK Sentry, no backend Dexter)"
+  ],
+  "cors_preflight_observado": "OPTIONS /v1/access/status -> 204, 0 B; Allow-Headers: Content-Type, X-API-Key, X-Client-Timezone, Authorization (stub RESPUESTAS.md §3)"
+ },
+ "hosts_del_cliente_inventario_final_20": [
+  {
+   "host": "dexter-backend-prod.up.railway.app",
+   "rol": "Backend principal (/v1)",
+   "verificado": "solo en codigo; GET /health 200 (72 B) y POST /v1/access/status x9 sin respuesta (v3)"
+  },
+  {
+   "host": "dexterbackend-production.up.railway.app",
+   "rol": "Host alternativo (fallback inerte)",
+   "verificado": "2 ocurrencias en renderer"
+  },
+  {
+   "host": "dexter.up.railway.app",
+   "rol": "Host Railway en reescritura OBS beta",
+   "verificado": "1 ocurrencia renderer:195937"
+  },
+  {
+   "host": "widgets.up.railway.app",
+   "rol": "Host de widgets",
+   "verificado": "1 ocurrencia renderer:195938"
+  },
+  {
+   "host": "pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev",
+   "rol": "R2 updates + OTA (/prod)",
+   "verificado": "manifiesto OTA 200 + firma valida; listados 5x404"
+  },
+  {
+   "host": "clerk.dexterai.org",
+   "rol": "Frontend API Clerk (auth)",
+   "verificado": "GET /v1/environment 200, 9.510 B (2026-12-05)"
+  },
+  {
+   "host": "accounts.dexterai.org",
+   "rol": "Paginas alojadas Clerk",
+   "verificado": "solo URLs en environment/codigo"
+  },
+  {
+   "host": "dexterai.org / www.dexterai.org",
+   "rol": "Web/landing + legal",
+   "verificado": "CT 51 entradas, sin subdominio API"
+  },
+  {
+   "host": "dextercopilot.ai",
+   "rol": "Web publica (Astro) + /api/* first-party",
+   "verificado": "6/6 paginas; /api/* nunca interrogado"
+  },
+  {
+   "host": "zyqrnwsidltyjnmykrhk.supabase.co",
+   "rol": "Supabase solo web (send-download-link)",
+   "verificado": "no invocado; 0 anon keys en la web"
+  },
+  {
+   "host": "eu.i.posthog.com + eu-assets.i.posthog.com",
+   "rol": "PostHog UE (solo web, proxy /relay)",
+   "verificado": "meta posthog-key en 6 paginas; 0 menciones en la app"
+  },
+  {
+   "host": "www.clarity.ms / *.clarity.ms",
+   "rol": "Microsoft Clarity (solo web)",
+   "verificado": "script inline en 6 paginas"
+  },
+  {
+   "host": "api.openai.com",
+   "rol": "STT realtime wss gpt-4o-transcribe",
+   "verificado": "solo en codigo (main.js:31491); 0 claves sk- embebidas"
+  },
+  {
+   "host": "api.x.ai",
+   "rol": "Realtime voz principal (grok-voice-latest)",
+   "verificado": "solo en codigo; subprotocolo xai-client-secret.*"
+  },
+  {
+   "host": "api.inworld.ai",
+   "rol": "TTS https inworld-tts-1.5-mini, voz Mark",
+   "verificado": "solo en codigo (main.js:38130); INWORLD_API_KEY de process.env"
+  },
+  {
+   "host": "o4512096377634816.ingest.us.sentry.io",
+   "rol": "Sentry errores app",
+   "verificado": "368 menciones en main.js; envelopes observados en trafico v3"
+  },
+  {
+   "host": "clerk-telemetry.com",
+   "rol": "Telemetria SDK Clerk",
+   "verificado": "POST /v1/event observado (T03)"
+  },
+  {
+   "host": "challenges.cloudflare.com",
+   "rol": "Turnstile (captcha Clerk)",
+   "verificado": "environment en vivo: captcha_provider turnstile"
+  },
+  {
+   "host": "accounts.google.com",
+   "rol": "OAuth Google via Clerk",
+   "verificado": "solo como proveedor OAuth"
+  },
+  {
+   "host": "ws://127.0.0.1:4455",
+   "rol": "OBS local (obs-websocket)",
+   "verificado": "protocolo en cliente; local, no backend remoto"
+  }
+ ],
+ "hosts_extra_solo_web": [
+  "discord.gg",
+  "instagram.com",
+  "tiktok.com",
+  "x.com",
+  "www.886studios.com",
+  "www.googletagmanager.com"
+ ],
+ "fuente_hosts": "dexter-forense/backend-hunt/package/inventario-final.md (2026-12-05) + dexter-forense/backend-hunt/clerk-supabase/inventario-base.md",
+ "puntos_a_redirigir_para_localhost": [
+  {
+   "punto": "cV()/D9e() renderer (base /v1)",
+   "archivo": "fuente/src-renderer/assets/index-DPvWmDWj.js",
+   "lineas": "22383, 122350",
+   "cambio": "base -> http://127.0.0.1:<puerto> (stub: 18080)"
+  },
+  {
+   "punto": "QD main.js (OTA/ui-updates)",
+   "archivo": "fuente/src-main/main.js",
+   "linea": 69199,
+   "cambio": "base -> http://127.0.0.1:<puerto>/v1 (o mantener R2 real para OTA)"
+  },
+  {
+   "punto": "Ine() designer base main.js",
+   "archivo": "fuente/src-main/main.js",
+   "linea": 31200,
+   "cambio": "base -> http://127.0.0.1:<puerto>/v1"
+  },
+  {
+   "punto": "tZ() migracion beta",
+   "archivo": "renderer",
+   "cambio": "localStorage dexter.betaMigration.moved=1 con URL/clave propias del clon (valores originales NO en el material)"
+  },
+  {
+   "punto": "yRt() OBS rewrite",
+   "archivo": "renderer:195937-195938",
+   "cambio": "dexter.up.railway.app / widgets.up.railway.app -> hosts del clon o localhost"
+  },
+  {
+   "punto": "app-update.yml (updater generico)",
+   "archivo": "extraido/exe-app/resources/app-update.yml",
+   "cambio": "url R2 -> bucket propio del clon"
+  },
+  {
+   "punto": "Clerk publishable key",
+   "archivo": "renderer (window.__clerk_publishable_key)",
+   "cambio": "pk_live_ de Dexter (valor NO reproducido) -> clave propia de instancia Clerk del clon"
+  },
+  {
+   "punto": "Realtime WSS (OpenAI/xAI) + TTS Inworld",
+   "archivo": "main.js:31491, :38130, :68686",
+   "cambio": "las claves efimeras las emite el backend propio (POST /realtime/client-secret); sin cuentas propias no hay voz"
+  },
+  {
+   "punto": "Sentry DSN",
+   "archivo": "main.js (368 menciones)",
+   "cambio": "DSN propio del clon"
+  },
+  {
+   "punto": "X-API-Key fallback",
+   "archivo": "renderer w1e() + main.js const e1",
+   "cambio": "el clon define SU propia clave; la de Dexter NO se reutiliza ni se reproduce"
+  }
+ ],
+ "archivos_js_cliente": {
+  "main_minificado": {
+   "path": "dexter-forense/extraido/exe-asar/dist-electron/main.js",
+   "bytes": 1979838
+  },
+  "renderer_minificado": {
+   "path": "dexter-forense/extraido/exe-asar/dist/assets/index-DPvWmDWj.js",
+   "bytes": 5434668
+  },
+  "main_beautificado": {
+   "path": "dexter-forense/fuente/src-main/main.js",
+   "lineas_wc": 77870,
+   "nota": "contrato RESUMEN dice 77.871 lineas: discrepancia de 1 linea por metodo de conteo; NO VERIFICADO cual es exacto"
+  },
+  "renderer_beautificado": {
+   "path": "dexter-forense/fuente/src-renderer/assets/index-DPvWmDWj.js"
+  },
+  "preload_y_workers": "dexter-forense/fuente/src-main/ (preload.mjs, realtime-transport-worker.js, websocket-server) — ver INDICE-v2.md"
+ }
+}

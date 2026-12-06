@@ -1,0 +1,88 @@
+{
+ "spec": "dexter-clon-backend",
+ "version": "1.0",
+ "fecha": "2026-12-06",
+ "manifiesto": {
+  "id": "prod-20261121T053940Z-ef84e45",
+  "channel": "prod",
+  "app_version": "3.3.7",
+  "main_hash": "a3fe347e34c5347ebb85545afd8b57be957ec803ba7a408bdfbaec2a0a66f64f",
+  "created_at": "2026-11-21T05:39:40.963Z",
+  "commit": "ef84e457599aa24f314e94df9d90b418eab45f75",
+  "schema": 1,
+  "n_archivos": 364,
+  "tamano_total_bytes": 52408703,
+  "por_extension": {
+   "js": 85,
+   "woff2": 69,
+   "ttf": 4,
+   "css": 3,
+   "wav": 36,
+   "webp": 108,
+   "png": 3,
+   "webm": 1,
+   "jpg": 1,
+   "woff": 9,
+   "mp3": 30,
+   "mov": 2,
+   "m4a": 1,
+   "svg": 5,
+   "html": 1,
+   "txt": 1,
+   "onnx": 2,
+   "json": 1,
+   "mjs": 1,
+   "wasm": 1
+  }
+ },
+ "ubicacion_en_disco": {
+  "directorio": "dexter-forense/backend-hunt/ota-renderer/",
+  "manifiesto_payload": "dexter-forense/backend-hunt/ota-renderer/manifest-payload.bin",
+  "manifiesto_payload_md5": "c69e72e604578db45a8900637b150c99",
+  "manifiesto_payload_sha256": "fca1dfc8a75bab77fd071c3b5cf17a0552456987bf976afaef50676d9cabf49e",
+  "manifiesto_firma": "dexter-forense/backend-hunt/ota-renderer/manifest-signature.bin (64 B, Ed25519)",
+  "manifiesto_firma_md5": "20b98eae54ba2905c8ffcb36785635a1",
+  "manifiesto_decodificado": "dexter-forense/backend-hunt/r2-cliente/r2-renderer-manifest-decoded.json",
+  "verificacion": "dexter-forense/backend-hunt/ota-renderer/VERIFICACION.txt",
+  "script_descarga": "dexter-forense/backend-hunt/ota-renderer/download.py",
+  "archivos_en_directorio_total": 369,
+  "nota_directorio": "369 ficheros en el directorio = 364 del manifiesto + manifest-payload.bin + manifest-signature.bin + ota-pubkey.pem + download.py + VERIFICACION.txt"
+ },
+ "verificacion_sha256_en_esta_pasada": {
+  "archivos_verificados": 364,
+  "ok": 364,
+  "hash_o_tamano_incorrecto": [],
+  "ausentes_en_disco": [],
+  "tamano_total_en_disco_bytes": 52408703
+ },
+ "r2": {
+  "base_publica": "https://pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev/prod",
+  "manifiesto_url": "https://pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev/prod/renderer/manifest.json",
+  "archivos_url_patron": "https://pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev/prod/renderer/files/<sha256>",
+  "manifiesto_http_observado": "HTTP 200, 65.621 B (caza backend 2026-12-05); firma Ed25519 VALIDA",
+  "listado_bucket": "DESACTIVADO: GET ?list-type=2 -> 404 en 5 prefijos (prod/, dev/, staging/, updates/, app/)",
+  "app_update_yml": "dexter-forense/extraido/exe-app/resources/app-update.yml (provider generic, url R2 /prod, updaterCacheDirName moderai-desktopapp-updater)"
+ },
+ "firma_ed25519": {
+  "clave_publica_ubicacion_cliente": "dexter-forense/fuente/src-main/main.js, constante `ov`, linea 69196 (valor NO reproducido)",
+  "clave_publica_copia_pem": "dexter-forense/backend-hunt/ota-renderer/ota-pubkey.pem (113 B)",
+  "clave_publica_pem_md5": "6b36b67a9cad8fd90b84ac5e976be003",
+  "clave_privada": "AUSENTE en todo el material (audit huecos D10): imposible firmar como Dexter; el clon necesita su propio par Ed25519",
+  "main_hash_nota": "OPACO: 37 candidatos probados en la auditoria, 0 coincidencias; el cliente solo lo compara (main_mismatch). El clon define el suyo."
+ },
+ "modelos_onnx_en_ota": [
+  {
+   "path": "vad/silero_vad.onnx",
+   "size": 2327524
+  },
+  {
+   "path": "wakeword/dexter_wakeword.onnx",
+   "size": 2480474
+  },
+  {
+   "path": "wakeword/ort/ort-wasm-simd-threaded.wasm",
+   "size": 14239897
+  }
+ ],
+ "nota_version": "El manifiesto OTA es de la app 3.3.7, anterior a la instalada 3.5.3. El canal actual puede tener otro manifiesto."
+}
