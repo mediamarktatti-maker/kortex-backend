@@ -1,0 +1,72 @@
+# docker-compose.yml — clon Dexter v3
+#
+# ESTADO DE VERIFICACION (2026-12-06, ver docker/README-docker.md):
+# - Docker 29.1.3 INSTALADO en la VM (apt Ubuntu) y el daemon ARRANCA,
+#   pero SOLO con: dockerd --iptables=false --bridge=none --storage-driver=vfs
+#   (el sandbox niega nftables/iptables y el fs raiz lleva `nouserxattr`,
+#   que rompe el driver overlayfs).
+# - `docker compose up` + health + tests contra el contenedor: NO VERIFICADO.
+#   Motivo terminal: `docker pull` falla (el daemon no usa el proxy de
+#   egress para los blobs de production.cloudfront.docker.com: TLS
+#   handshake timeout) y NINGUN contenedor puede arrancar en esta VM:
+#   runc falla con `setns: operation not permitted` (el sandbox bloquea
+#   setns aunque haya CAP_SYS_ADMIN; probado directamente con os.setns).
+#   La imagen python:3.12-slim SI se descargo por otra via (curl + proxy
+#   -> docker load, ver docker/fetch_image.py) y `docker load` funciona.
+# - YAML validado con pyyaml (estructura, volumenes, entorno). El plugin
+#   `docker compose` NO esta instalado (`docker: unknown command: docker
+#   compose`); `docker compose config` no se pudo ejecutar.
+# - CORREGIDO en v3 (error real de v1): faltaba el montaje de ./datos
+#   (server.py lee datos/templates-reales.json y
+#   datos/validacion-observada.json al importar; sin el, el contenedor
+#   moria al arrancar con FileNotFoundError). Anadido ./auth (STRICT_AUTH)
+#   y healthcheck con stdlib (la imagen slim no trae curl/wget).
+# Usar solo tras verificarlo en una maquina con Docker funcional.
+services:
+  dexter-clon:
+    image: python:3.12-slim
+    container_name: dexter-clon-backend-v3
+    working_dir: /app
+    volumes:
+      - ./server.py:/app/server.py:ro
+      - ./schema.sql:/app/schema.sql:ro
+      - ./endpoints.json:/app/endpoints.json:ro
+      - ./entidades.json:/app/entidades.json:ro
+      - ./endpoints-estado.json:/app/endpoints-estado.json:ro
+      - ./ota-manifest.json:/app/ota-manifest.json:ro
+      # IMPRESCINDIBLE (v1 lo omitia y el contenedor moria al arrancar):
+      # server.py lee estos dos JSON al importar.
+      - ./datos:/app/datos:ro
+      # Necesario solo con STRICT_AUTH=1 (JWKS observado + tabla 401).
+      - ./auth:/app/auth:ro
+      # Puente realtime (v3): mocks locales con --realtime-mock.
+      - ./realtime:/app/realtime:ro
+      # Directorio OTA extraido (364 archivos, 52 MB): montarlo de solo
+      # lectura desde el host. Sin el, /updater/files/* responde 404.
+      - ${DEXTER_CLON_OTA_DIR:-/opt/dexter-ota}:/opt/dexter-ota:ro
+      - dexter-clon-db:/app/data
+    environment:
+      DEXTER_CLON_HOST: "0.0.0.0"
+      DEXTER_CLON_PORT: "18080"
+      DEXTER_CLON_DB: "/app/data/dexter-clon.db"
+      DEXTER_CLON_OTA_DIR: "/opt/dexter-ota"
+      # STRICT_AUTH: "0" = modo desarrollo v2 (defecto, sin JWT).
+      # "1" = verifica JWT Clerk RS256 (ver auth/README-auth.md).
+      STRICT_AUTH: "0"
+      # OPENAI_API_KEY / INWORLD_API_KEY / XAI_API_KEY / CLERK_SECRET_KEY:
+      # pasarlas por entorno del host, nunca escritas en este archivo.
+    ports:
+      - "127.0.0.1:18080:18080"
+    command: ["python3", "server.py"]
+    # /health responde 200 con 72 B; sin curl/wget en slim, stdlib basta.
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18080/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  dexter-clon-db:
