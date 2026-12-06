@@ -1,0 +1,16 @@
+HTTP/1.1 200 Connection Established
+
+HTTP/1.1 401 Unauthorized
+access-control-allow-credentials: true
+access-control-expose-headers: X-Request-Id, X-API-Version
+Content-Type: application/json; charset=utf-8
+Date: Sun, 06 Dec 2026 19:16:32 GMT
+Server: railway-hikari
+vary: Origin
+x-api-version: v1
+x-railway-request-id: RNyN_uxBQaOdYkTJ9o6EoQ
+x-request-id: 089aedb2-3bac-4d53-81df-d9f82f7a18f5
+x-railway-edge: lax1
+x-hikari-trace: lax1.z1hw
+Content-Length: 38
+

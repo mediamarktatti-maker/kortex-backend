@@ -1,0 +1,17 @@
+HTTP/1.1 200 Connection Established
+
+HTTP/1.1 200 OK
+access-control-allow-credentials: true
+access-control-expose-headers: X-Request-Id, X-API-Version
+Content-Type: application/json; charset=utf-8
+Date: Sun, 06 Dec 2026 19:16:32 GMT
+Server: railway-hikari
+vary: Origin
+x-api-version: v1
+x-railway-request-id: TBuzOkX8Ti67Hog9n6XIxQ
+x-request-id: 97a87202-c0b6-4164-986e-6a505bd8fce8
+x-railway-edge: sjc1
+x-hikari-trace: sjc1.mdvq
+Content-Length: 71
+
+{"status":"ok","api_version":"v1","uptime_s":19249,"release":"fc04fdd"}
