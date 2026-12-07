@@ -1,0 +1,31 @@
+HTTP/1.1 200 Connection Established
+
+HTTP/1.1 200 OK
+Date: Sun, 06 Dec 2026 11:48:28 GMT
+Content-Type: application/json
+Nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=Oj0pJ0E83ZSCRk%2F%2Bmw19igMfYvMs0p6clEBvNiYQoHnGze8kMvItax%2BPZUZ2mfHjk%2FLTcALVIK%2BqzJ%2BEiobg0sSFNjxwr4TKjTUejKt0YeB5Mv5bSW8lDqs6fgMNpfqQuVWjaTZXwadajme0o6Y1Qg%3D%3D"}]}
+CF-Ray: a65b0fd018ceafb9-ATL
+CF-Cache-Status: MISS
+Accept-Ranges: bytes
+Access-Control-Allow-Origin: *
+Cache-Control: public, max-age=14400
+Expires: Sun, 06 Dec 2026 15:48:28 GMT
+Last-Modified: Sun, 06 Dec 2026 11:48:28 GMT
+Server: cloudflare
+x-robots-tag: noindex, nofollow
+strict-transport-security: max-age=63072000;
+Via: 1.1 google
+clerk-api-version: 2025-11-10
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+permissions-policy: camera=(), microphone=(), geolocation=(), usb=()
+referrer-policy: strict-origin-when-cross-origin
+x-cfworker: 1
+x-clerk-instance-id: ins_3F404ppXJ8eLkm7OVzoOnssJjwQ
+x-clerk-trace-id: 86253db6c53c63a8df62b6ad5107f028
+x-cloud-trace-context: 0070ba2989b5876a44db1a67f7d63577
+x-content-type-options: nosniff
+x-country: US
+x-frame-options: DENY
+Content-Length: 450
+
