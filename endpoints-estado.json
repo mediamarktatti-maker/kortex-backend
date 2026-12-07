@@ -3,12 +3,12 @@
  "resumen": {
   "total": 308,
   "por_implementacion": {
-   "501_sin_clave": 2,
+   "501_sin_clave": 6,
    "externo_501": 14,
    "no_http": 4,
-   "persistido": 160,
+   "persistido": 158,
    "real_local": 121,
-   "sin_implementar": 7
+   "sin_implementar": 5
   },
   "por_grupo": {
    "backend": 282,
@@ -22,7 +22,7 @@
    "inferido": 143,
    "observado": 165
   },
-  "local_http": 283
+  "local_http": 285
  },
  "endpoints": [
   {
@@ -724,7 +724,7 @@
    "metodo": "POST",
    "ruta": "/auth/twitch/login-url",
    "estado": "inferido",
-   "implementacion": "persistido",
+   "implementacion": "501_sin_clave",
    "local": true
   },
   {
@@ -796,7 +796,7 @@
    "metodo": "GET",
    "ruta": "/discord/oauth/start",
    "estado": "inferido",
-   "implementacion": "persistido",
+   "implementacion": "501_sin_clave",
    "local": true
   },
   {
@@ -2783,8 +2783,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B271",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "501_sin_clave",
+   "local": true,
    "metodo": "GET",
    "ruta": "/discord/oauth/callback"
   },
@@ -2792,8 +2792,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B272",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "501_sin_clave",
+   "local": true,
    "metodo": "GET",
    "ruta": "/auth/twitch/callback"
   }
