@@ -63,7 +63,12 @@ class ClonTest(unittest.TestCase):
     @classmethod
     def start_server(cls, port: int, db: Path):
         env = {k: v for k, v in os.environ.items()
-               if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY", "CLERK_SECRET_KEY")}
+               if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY", "CLERK_SECRET_KEY",
+                            "CLERK_PUBLISHABLE_KEY", "CLERK_APP_ID", "TELEGRAM_BOT_TOKEN",
+                            "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_PUBLIC_KEY",
+                            "DISCORD_BOT_TOKEN", "TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET",
+                            "KICK_CLIENT_ID", "KICK_CLIENT_SECRET", "PUTER_AUTH_TOKEN",
+                            "DEXTER_CLON_PUTER_API_ORIGIN")}
         env["DEXTER_CLON_DB"] = str(db)
         proc = subprocess.Popen(
             [sys.executable, str(SERVER), "--port", str(port),
@@ -239,16 +244,16 @@ class ClonTest(unittest.TestCase):
         ids = {e["id"] for e in obj["endpoints"]}
         self.assertEqual(ids, {e["id"] for e in SPEC_EPS})
         locales = [e for e in obj["endpoints"] if e["local_path"]]
-        self.assertEqual(len(locales), 283)
+        self.assertEqual(len(locales), 285)
         sin_local = [e for e in obj["endpoints"] if not e["local_path"]]
-        self.assertEqual(len(sin_local), 25)
+        self.assertEqual(len(sin_local), 23)
         impl = ESTADO["resumen"]["por_implementacion"]
-        self.assertEqual(impl, {"persistido": 160, "real_local": 121,
-                                "501_sin_clave": 2, "no_http": 4, "externo_501": 14,
-                                "sin_implementar": 7})
+        self.assertEqual(impl, {"persistido": 158, "real_local": 121,
+                                "501_sin_clave": 6, "no_http": 4, "externo_501": 14,
+                                "sin_implementar": 5})
 
     def test_14_todos_los_endpoints_locales_responden(self):
-        """Un request por cada endpoint local (283): ninguno debe caer
+        """Un request por cada endpoint local (285): ninguno debe caer
         en el catch-all NestJS ni dar 405 inesperado. Los 501 sin clave,
         los 400 por validacion Zod, los 404 de rutas inexistentes y los
         500 de notificaciones cuentan como PASS (ruta reconocida,
@@ -273,6 +278,11 @@ class ClonTest(unittest.TestCase):
                     body = {"device_id": "e" * 32}
                 elif ep["id"] == "B90":
                     body = {"device_id": "e" * 32}
+                elif ep["id"] in ("T01", "T02"):
+                    # v43: el ingest Sentry exige DSN en la primera
+                    # linea del envelope; sin DSN responde 401 exacto
+                    # (99 B), que el barrido no acepta. Con DSN -> 200.
+                    body = {"dsn": "test"}
             if ep["id"] == "B91":
                 # SSE necesita ticket; se prueba aparte (test_17).
                 continue
@@ -301,18 +311,18 @@ class ClonTest(unittest.TestCase):
             if not ok:
                 fallos.append(f"{ep['id']} {method} {path}: {motivo}")
         self.assertEqual(fallos, [], "\n".join(fallos))
-        # Conteo verificado por el test: 283 locales - 1 SSE = 282 requests.
-        self.assertEqual(sum(1 for e in SPEC_EPS if by_id[e["id"]]["local_path"]) - 1, 282)
+        # Conteo verificado por el test: 285 locales - 1 SSE = 284 requests.
+        self.assertEqual(sum(1 for e in SPEC_EPS if by_id[e["id"]]["local_path"]) - 1, 284)
 
     def test_15_endpoints_no_locales_documentados(self):
-        # Los 25 sin local_path no son rutas HTTP de este servidor: un GET
+        # Los 23 sin local_path no son rutas HTTP de este servidor: un GET
         # a una ruta inventada con su forma no debe colisionar con el router.
         status, _, obj, _ = self.jreq("GET", "/__clon/router")
         sin_local = [e["id"] for e in obj["endpoints"] if not e["local_path"]]
         self.assertEqual(sorted(sin_local), sorted(
             ["B264", "R01", "R02", "R03", "C01", "C02", "C03", "C04", "C05",
              "C06", "C07", "U05", "W02", "W03", "W04", "W05", "W06", "W07",
-             "B265", "B266", "B267", "B268", "B269", "B271", "B272"]))
+             "B265", "B266", "B267", "B268", "B269"]))
 
     # -- persistencia -------------------------------------------------------
     def test_16_persistencia_con_reinicio(self):
@@ -357,7 +367,10 @@ class ClonTest(unittest.TestCase):
         self.assertEqual(len(raw), 234, f"SSE sin ticket debe medir 234 B, mide {len(raw)}")
         self.assertEqual(obj["error"], "VALIDATION_FAILED")
         self.assertEqual(obj["issues"][0]["instancePath"], "/ticket")
-        # Ticket inexistente -> 401, 37 B con cuerpo real (B91a, v37).
+        # Ticket inexistente -> 401, 37 B con cuerpo real (B91a, v37;
+        # CONFIRMADO v43 en vivo: probe-b91-v43.py, 4/4 formas,
+        # sha ed808a9e... == clon; el "401 0 B" del sondeo era
+        # un artefacto de lectura, no un gap del clon).
         status, _, obj2, raw2 = self.jreq("GET", "/v1/events?ticket=" + "0" * 22)
         self.assertEqual(status, 401)
         self.assertEqual(len(raw2), 37)
@@ -447,13 +460,50 @@ class ClonTest(unittest.TestCase):
     def test_20_telemetria_intake(self):
         # v18 (sin-sondeo-v18.md §2, P-T02): el ingest real responde
         # 200 con cuerpo "{}" (2 B; trafico v3, flows.json idx 50 +
-        # respuestas/0049-resp.bin). El envelope sigue almacenandose
-        # en eventos_telemetria (observabilidad local, no en el cable).
+        # respuestas/0049-resp.bin) con DSN valido. Sin DSN responde
+        # 401 con el cuerpo Sentry exacto (99 B, sha e4ac73bd...;
+        # sin-sondeo-v18/T02-sentry.curl-body). v43: el DSN se lee de
+        # la primera linea del envelope; sin DSN no se almacena nada.
+        # El envelope sigue almacenandose en eventos_telemetria
+        # (observabilidad local, no en el cable) solo con DSN.
         status, _, raw = self.req(
             "POST", "/api/4512100240130048/envelope/", b'{"dsn":"test"}',
             {"Content-Type": "application/x-sentry-envelope"})
         self.assertEqual(status, 200)
         self.assertEqual(raw, b"{}")
+        # Envelope multilinea real (cabecera con DSN + items) -> 200.
+        status, _, raw = self.req(
+            "POST", "/api/4512100240130048/envelope/",
+            b'{"dsn":"test"}\n{"type":"event"}\n{}',
+            {"Content-Type": "application/x-sentry-envelope"})
+        self.assertEqual(status, 200)
+        self.assertEqual(raw, b"{}")
+        # Sin DSN (cuerpo {} como el replay) -> 401 Sentry exacto,
+        # tambien SIN X-API-Key (la ruta es exenta de la puerta: el
+        # ingest es otro host). No se almacena nada.
+        conn = sqlite3.connect(str(self.db_path))
+        n_antes = conn.execute(
+            "SELECT COUNT(*) FROM eventos_telemetria WHERE fuente='sentry'").fetchone()[0]
+        conn.close()
+        status, _, raw = self.req(
+            "POST", "/api/4512100240130048/envelope/", b"{}",
+            {"Content-Type": "application/x-sentry-envelope"},
+            con_clave=False)
+        self.assertEqual(status, 401)
+        self.assertEqual(len(raw), 99)
+        self.assertEqual(
+            raw,
+            b'{"detail":"bad envelope authentication header",'
+            b'"causes":["missing field `dsn` at line 1 column 2"]}')
+        import hashlib
+        self.assertEqual(
+            hashlib.sha256(raw).hexdigest(),
+            "e4ac73bd4ec52def42cbf3b6bf6b36fe61436c9e99fa698325cc12f80058c66b")
+        conn = sqlite3.connect(str(self.db_path))
+        n_despues = conn.execute(
+            "SELECT COUNT(*) FROM eventos_telemetria WHERE fuente='sentry'").fetchone()[0]
+        conn.close()
+        self.assertEqual(n_despues, n_antes)
         conn = sqlite3.connect(str(self.db_path))
         n = conn.execute(
             "SELECT COUNT(*) FROM eventos_telemetria WHERE fuente='sentry'").fetchone()[0]
@@ -1181,8 +1231,8 @@ class ClonTest(unittest.TestCase):
         # §4, feed 3.5.4 publicado 2026-12-06 12:29 UTC): el clon
         # sirve los cuerpos REALES del feed electron-updater (R2),
         # 3.5.4, en las rutas reales y en el alias local.
-        # latest-linux.yml sigue 404 (el real 404: no hay nada para
-        # Linux en el feed).
+        # latest-linux.yml es 404 con el cuerpo R2 (v43, G-21:
+        # no hay nada para Linux en el feed, R2 sirve su 404 HTML).
         import hashlib
 
         def get(path):
@@ -1219,11 +1269,21 @@ class ClonTest(unittest.TestCase):
         status, _, rawm2 = get("/prod/latest-mac.yml")
         self.assertEqual(status, 200)
         self.assertEqual(rawm2, rawm)
-        # Linux: 404 en el real y en el clon.
-        status, _, _ = get("/prod/latest-linux.yml")
-        self.assertEqual(status, 404)
-        status, _, _ = get("/updater/latest-linux.yml")
-        self.assertEqual(status, 404)
+        # Linux: 404 en el real y en el clon, con el cuerpo R2 exacto
+        # (v43, G-21): pagina HTML generica de Cloudflare, 27.150 B,
+        # sha 62c1c0b2..., text/html, sin x-*.
+        for _ruta_linux in ("/prod/latest-linux.yml",
+                            "/updater/latest-linux.yml"):
+            status, h, raw_linux = get(_ruta_linux)
+            self.assertEqual(status, 404, _ruta_linux)
+            self.assertEqual(len(raw_linux), 27150, _ruta_linux)
+            self.assertEqual(
+                hashlib.sha256(raw_linux).hexdigest(),
+                "62c1c0b235e26952857139537b65f8272026cd1c385c1bf6dba20481ee8a6619",
+                _ruta_linux)
+            self.assertEqual(h.get("Content-Type"), "text/html", _ruta_linux)
+            self.assertNotIn("x-api-version", {k.lower() for k in h},
+                             _ruta_linux)
 
 
     def test_42_x_ratelimit_v8(self):
@@ -1722,9 +1782,9 @@ class ClonTest(unittest.TestCase):
         self.assertEqual(obj["total"], 308)
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B178"]["implementacion"], "real_local")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
 
     def test_50_barrido_cierre_v22(self):
@@ -1753,9 +1813,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
 
     def test_51_barrido_cierre_v23(self):
@@ -1784,9 +1844,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_52_criterios_sesion_v24(self):
         # v24 decide el criterio de sesion: NO re-baselinar la 2a
@@ -1811,9 +1871,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_53_silencio_189_dur195_y_lm_v25(self):
         # v25 establece el silencio >=189 s en ambas pasadas con
@@ -1841,9 +1901,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_54_silencio_189_dur195_v26_y_k07_efimero(self):
         # v26 establece el silencio >=189 s en ambas pasadas con
@@ -1872,9 +1932,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_55_silencio_189_dur195_v27_y_k07_efimero(self):
         # v27 establece el silencio >=189 s en ambas pasadas con
@@ -1904,9 +1964,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_56_silencio_189_dur195_v28_y_k07_efimero(self):
         # v28 establece el silencio >=189 s en ambas pasadas con
@@ -1936,9 +1996,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_57_silencio_189_dur195_v29_y_k07_efimero(self):
         # v29 establece el silencio >=189 s en ambas pasadas con
@@ -1967,9 +2027,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_58_silencio_189_dur195_v30_y_device_id_nuevo(self):
         # v30 establece el silencio >=189 s en ambas pasadas con
@@ -2002,9 +2062,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_59_silencio_189_dur195_v31_y_device_id_se_mantiene(self):
         # v31 establece el silencio >=189 s en ambas pasadas con
@@ -2036,9 +2096,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_60_silencio_189_dur195_v32_y_device_id_se_mantiene(self):
         # v32 establece el silencio >=189 s en ambas pasadas con
@@ -2072,9 +2132,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_61_silencio_189_dur195_v33_y_release_fc04fdd_y_widgets(self):
         # v33 establece el silencio >=189 s en ambas pasadas con
@@ -2114,9 +2174,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_62_silencio_189_dur195_v34_y_k07_y_authorization(self):
         # v34 establece el silencio >=189 s en ambas pasadas con
@@ -2153,9 +2213,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_63_silencio_189_dur195_v35_y_device_id_cambia_y_k07(self):
         # v35 establece el silencio >=189 s en ambas pasadas con
@@ -2197,9 +2257,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_64_silencio_189_dur195_v36_y_device_id_se_mantiene_y_k07_y_x_clerk_cell(self):
         # v36 establece el silencio >=189 s en ambas pasadas con
@@ -2241,9 +2301,9 @@ class ClonTest(unittest.TestCase):
         rb = {e["id"]: e for e in obj["endpoints"]}
         self.assertEqual(rb["B269"]["implementacion"], "sin_implementar")
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_65_silencio_189_dur195_v37_y_device_id_se_mantiene_y_k07_y_captura_pro(self):
         # v37 establece el silencio >=189 s en ambas pasadas con
@@ -2287,9 +2347,9 @@ class ClonTest(unittest.TestCase):
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
         self.assertEqual(rb["B196"]["implementacion"], "real_local")
         self.assertEqual(rb["B47"]["implementacion"], "real_local")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_66_captura_pro_cuerpos_reales_y_puerta_auth(self):
         # v37 (captura Pro): ~30 endpoints sirven cuerpos reales
@@ -2521,9 +2581,9 @@ class ClonTest(unittest.TestCase):
         self.assertEqual(rb["C07"]["implementacion"], "externo_501")
         self.assertEqual(rb["B198"]["implementacion"], "real_local")
         self.assertEqual(rb["B165"]["implementacion"], "real_local")
-        # La cabecera del clon ya dice v39.
+        # La cabecera del clon ya dice v89.
         status, hdrs, _, _ = self.jreq("GET", "/health")
-        self.assertIn("dexter-clon-backend-v39", hdrs["X-Dexter-Clon"])
+        self.assertIn("dexter-clon-backend-v89", hdrs["X-Dexter-Clon"])
 
     def test_68_directo_y_mi_uso_cuerpos_reales(self):
         # v38 (directo + mi-uso): B198 409, B165 PUT con revision
@@ -2737,10 +2797,11 @@ class ClonTest(unittest.TestCase):
         self.assertEqual(obj["chat"]["command"], "!dexter")
 
 
-    def test_69_callbacks_oauth_documentados_sin_implementar(self):
-        # v39 (B271/B272): callbacks OAuth Discord/Twitch documentados
-        # sin_implementar (sin respuesta inventada); lista exacta de 32
-        # scopes de Twitch verificada en ENTRADA-v26-captura.md.
+    def test_69_callbacks_oauth_implementados_501_sin_clave(self):
+        # v41 (B271/B272): callbacks OAuth Discord/Twitch implementados
+        # con canje real del code tras clave (501 sin ella); la lista
+        # exacta de 32 scopes de Twitch sigue verificada en
+        # ENTRADA-v26-captura.md y la union de 35 en INFORME-servicios.md §3.5.
         status, _, obj, _ = self.jreq("GET", "/__clon/router")
         self.assertEqual(status, 200)
         self.assertEqual(obj["total"], 308)
@@ -2748,19 +2809,24 @@ class ClonTest(unittest.TestCase):
         for eid, ruta in (("B271", "/discord/oauth/callback"),
                           ("B272", "/auth/twitch/callback")):
             self.assertIn(eid, by_id)
-            self.assertIsNone(by_id[eid]["local_path"])
-            self.assertEqual(by_id[eid]["implementacion"], "sin_implementar")
+            self.assertEqual(by_id[eid]["local_path"], ruta)
+            self.assertEqual(by_id[eid]["implementacion"], "501_sin_clave")
         impl = ESTADO["resumen"]["por_implementacion"]
-        self.assertEqual(impl["sin_implementar"], 7)
-        self.assertEqual(impl["persistido"], 160)
+        self.assertEqual(impl["sin_implementar"], 5)
+        self.assertEqual(impl["501_sin_clave"], 6)
+        self.assertEqual(impl["persistido"], 158)
         self.assertEqual(impl["real_local"], 121)
-        # Sin respuesta inventada: con clave de presencia caen en el
-        # 404 NestJS (ruta no implementada localmente).
+        # Sin ?code= -> 400 bad_body (reconstruido; respuesta real no observada).
         for ruta in ("/discord/oauth/callback", "/auth/twitch/callback"):
             status, _, obj, _ = self.jreq("GET", ruta)
-            self.assertEqual(status, 404)
-            self.assertEqual(obj.get("error"), "Not Found")
-            self.assertTrue(obj.get("message", "").startswith("Route GET:"))
+            self.assertEqual(status, 400)
+            self.assertEqual(obj.get("error"), "bad_body")
+        # Con code pero sin client secret/id -> 501 sin_clave_configurada.
+        for ruta in ("/discord/oauth/callback?code=fake-code&state=x",
+                     "/auth/twitch/callback?code=fake-code&state=x"):
+            status, _, obj, _ = self.jreq("GET", ruta)
+            self.assertEqual(status, 501)
+            self.assertEqual(obj.get("error"), "sin_clave_configurada")
         # B78/B80/B86 no cambian de ruta local (la rama /discord/ y
         # /auth/ de _local_path es por ruta exacta, no por prefijo).
         self.assertEqual(by_id["B78"]["local_path"], "/v1/auth/twitch/login-url")
@@ -2781,6 +2847,901 @@ class ClonTest(unittest.TestCase):
         for s in ("chat:read", "chat:edit", "channel:manage:predictions",
                   "channel:read:hype_train", "bits:read", "moderator:read:chatters"):
             self.assertIn(s, scopes)
+
+    def test_70_kortex_cableado_y_clerk_completo_v41(self):
+        # v41 (bloque 1, Kortex AI): 15 claves en /__clon/info (solo
+        # booleanos), TWITCH_SCOPES_UNION 35 + 2 de polls, callbacks
+        # exentos de la puerta X-API-Key, y Clerk verificado en vivo
+        # (Backend API 200, instancia ins_3N719...).
+        status, _, obj, _ = self.jreq("GET", "/__clon/info")
+        self.assertEqual(status, 200)
+        claves = obj["claves_configuradas"]
+        self.assertEqual(sorted(claves), sorted([
+            "OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+            "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "CLERK_APP_ID",
+            "TELEGRAM_BOT_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET",
+            "DISCORD_PUBLIC_KEY", "DISCORD_BOT_TOKEN", "TWITCH_CLIENT_ID",
+            "TWITCH_CLIENT_SECRET", "KICK_CLIENT_ID", "KICK_CLIENT_SECRET", "PUTER_AUTH_TOKEN"]))
+        self.assertFalse(any(claves.values()))
+        scopes = obj["twitch_scopes_union"]
+        self.assertEqual(len(scopes), 35)
+        for s in ("channel:bot", "moderator:read:moderators",
+                  "user:write:chat", "user:bot", "channel:read:moderators",
+                  "chat:read", "channel:read:hype_train", "bits:read"):
+            self.assertIn(s, scopes)
+        self.assertEqual(obj["twitch_scopes_polls"],
+                         ["channel:manage:polls", "channel:read:polls"])
+        # Callbacks exentos de la puerta: sin X-API-Key -> 400 (no 401).
+        for ruta in ("/discord/oauth/callback", "/auth/twitch/callback"):
+            status, _, obj2, _ = self.jreq("GET", ruta, con_clave=False)
+            self.assertEqual(status, 400)
+            self.assertEqual(obj2.get("error"), "bad_body")
+        # Clerk verificado en vivo: doc sanitizado con el veredicto.
+        import os
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(base, "docs-servicios", "verificacion-clerk-v41.md"),
+                  encoding="utf-8") as f:
+            doc = f.read()
+        for frag in ("200", "ins_3N719aulnRvgItgvm0SCtAG6WaR", "development",
+                     "32a99b633cce3e3d"):
+            self.assertIn(frag, doc, frag)
+        with open(os.path.join(base, "docs-servicios", "integracion-kortex-v41.md"),
+                  encoding="utf-8") as f:
+            doc2 = f.read()
+        for frag in ("TELEGRAM_BOT_TOKEN", "DISCORD_CLIENT_SECRET",
+                     "TWITCH_CLIENT_SECRET", "KICK_CLIENT_SECRET",
+                     "INWORLD_API_KEY", "CLERK_SECRET_KEY"):
+            self.assertIn(frag, doc2, frag)
+
+    def test_71_tts_inworld_stream_a_audio_v43(self):
+        # v42 (bloque 1, TTS Inworld real) + v43 (G-22): el upstream
+        # devuelve JSON-lines con audioContent base64, no audio crudo.
+        # _inworld_stream_a_audio decodifica el stream (MP3 FF FB sin
+        # audioConfig, WAV RIFF con audioConfig LINEAR16); con audio
+        # crudo o cuerpo no JSON devuelve None (passthrough).
+        import base64
+        sys.path.insert(0, str(ROOT))
+        import server as clon_server
+        self.assertEqual(clon_server.VERSION, "dexter-clon-backend-v89")
+        mp3 = bytes.fromhex("fffb94c400021245c2f007a0cdc243b7") + b"\x00" * 100
+        linea = lambda b: json.dumps(
+            {"result": {"audioContent": base64.b64encode(b).decode(),
+                        "usage": {"modelId": "inworld-tts-1.5-mini"}}}).encode()
+        stream = linea(mp3[:50]) + b"\n" + linea(mp3[50:]) + b"\n"
+        self.assertEqual(clon_server.Handler._inworld_stream_a_audio(stream), mp3)
+        # MP3 crudo -> None (passthrough); basura -> None; linea sin audioContent -> None.
+        self.assertIsNone(clon_server.Handler._inworld_stream_a_audio(mp3))
+        self.assertIsNone(clon_server.Handler._inworld_stream_a_audio(b"no-json{{{"))
+        self.assertIsNone(clon_server.Handler._inworld_stream_a_audio(
+            b'{"result": {"usage": {}}}\n'))
+        # WAV crudo (RIFF) -> None (passthrough); stream JSON-lines
+        # con audioContent RIFF (caso v43, G-22: audioConfig LINEAR16)
+        # -> WAV decodificado.
+        wav = b"RIFF" + bytes(40) + b"WAVE"
+        self.assertIsNone(clon_server.Handler._inworld_stream_a_audio(wav))
+        import base64 as _b64
+        stream_wav = (b'{"result": {"audioContent": "' +
+                      _b64.b64encode(wav) +
+                      b'", "usage": {}}}\n')
+        self.assertEqual(
+            clon_server.Handler._inworld_stream_a_audio(stream_wav), wav)
+        # Doc de verificacion en vivo (sanitizado, 0 secretos).
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(base, "docs-servicios", "verificacion-tts-inworld-v42.md"),
+                  encoding="utf-8") as f:
+            doc = f.read()
+        for frag in ("audioContent", "inworld-tts-1.5-mini", "34.944",
+                     "JSON-lines", "47.231", "ff fb 94"):
+            self.assertIn(frag, doc, frag)
+
+    def test_72_audio_content_type_v43(self):
+        # v43 (G-22): el tipo MIME se etiqueta por magic bytes.
+        # RIFF -> audio/wav; MP3 (FF FB / ID3) y resto -> audio/mpeg.
+        sys.path.insert(0, str(ROOT))
+        import server as clon_server
+        ct = clon_server.Handler._audio_content_type
+        self.assertEqual(ct(b"RIFF" + bytes(40)), "audio/wav")
+        self.assertEqual(ct(bytes([0xFF, 0xFB]) + bytes(40)), "audio/mpeg")
+        self.assertEqual(ct(b"ID3" + bytes(40)), "audio/mpeg")
+        self.assertEqual(ct(b""), "audio/mpeg")
+        self.assertEqual(ct(b"no-audio"), "audio/mpeg")
+
+    def test_73_voz_501_menciona_puter_sin_claves(self):
+        # v65 (puente Puter): sin OPENAI_API_KEY ni PUTER_AUTH_TOKEN,
+        # B108/B111 siguen en 501, pero el detalle nombra las dos vias.
+        for path, body in [
+                ("/v1/dexter-chat/transcribe", {"audio_wav_b64": "AAAA"}),
+                ("/v1/vision/screen", {"image_base64": "AAAA", "mime_type": "image/png"})]:
+            status, _, obj, _ = self.jreq("POST", path, body)
+            self.assertEqual(status, 501, path)
+            self.assertEqual(obj["error"], "sin_clave_configurada")
+            self.assertIn("PUTER_AUTH_TOKEN", obj["detalle"], path)
+            self.assertIn("OPENAI_API_KEY", obj["detalle"], path)
+            self.assertTrue(obj["mock_ejemplo"]["MOCK"])
+        # B97/B109 (realtime) NO tienen puente Puter: el detalle sigue
+        # nombrando solo OPENAI_API_KEY (puter.ai.realtime no existe en
+        # el SDK 2.6.5, verificado en v65).
+        status, _, obj, _ = self.jreq("POST", "/v1/dexter-chat/voice-turn", {"text": "hola"})
+        self.assertEqual(status, 501)
+        self.assertIn("OPENAI_API_KEY", obj["detalle"])
+        self.assertNotIn("PUTER_AUTH_TOKEN", obj["detalle"])
+
+    def test_74_puter_bridge_stt_y_vision_con_mock(self):
+        # v65 (puente Puter, G-06/G-07): B108/B111 con PUTER_AUTH_TOKEN
+        # (valor FALSO de test) llaman a POST /drivers/call del mock
+        # local via DEXTER_CLON_PUTER_API_ORIGIN; sin OPENAI_API_KEY.
+        # El token falso NUNCA aparece en las respuestas del clon.
+        import base64
+        import tempfile
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        visto = {"calls": [], "modo": "ok"}
+
+        class MockPuter(BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+                visto["calls"].append(body)
+                visto["path"] = self.path
+                visto["content_type"] = self.headers.get("Content-Type")
+                if visto.get("modo") == "429":
+                    self._resp(429, {"error": "Too many AI requests from this account, network or device. Try again in a minute.",
+                                     "code": "too_many_requests"})
+                    return
+                if body.get("interface") == "puter-speech2txt":
+                    self._resp(200, {"success": True,
+                                     "result": {"text": "hola mundo"},
+                                     "service": {"name": "ai-speech2txt"}})
+                elif body.get("interface") == "puter-chat-completion":
+                    self._resp(200, {"success": True,
+                                     "result": {"index": 0,
+                                                "message": {"role": "assistant",
+                                                            "content": "Dear Friend,"},
+                                                "usage": {"prompt_tokens": 10,
+                                                          "completion_tokens": 3}},
+                                     "service": {"name": "ai-chat"}})
+                else:
+                    self._resp(400, {"error": "iface desconocido"})
+            def _resp(self, code, obj):
+                raw = json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            def log_message(self, *a):
+                pass
+
+        mock_port = free_port()
+        mock = ThreadingHTTPServer(("127.0.0.1", mock_port), MockPuter)
+        threading.Thread(target=mock.serve_forever, daemon=True).start()
+        try:
+            port = free_port()
+            with tempfile.TemporaryDirectory(prefix="dexter-clon-puter-",
+                                            dir=str(ROOT / "tests")) as td:
+                db = Path(td) / "puter.db"
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                    "CLERK_SECRET_KEY", "PUTER_AUTH_TOKEN",
+                                    "DEXTER_CLON_PUTER_API_ORIGIN")}
+                env["DEXTER_CLON_DB"] = str(db)
+                env["PUTER_AUTH_TOKEN"] = "test-puter-token-xyz"
+                env["DEXTER_CLON_PUTER_API_ORIGIN"] = f"http://127.0.0.1:{mock_port}"
+                proc = subprocess.Popen(
+                    [sys.executable, str(SERVER), "--port", str(port),
+                     "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    env=env, text=True)
+                try:
+                    base = f"http://127.0.0.1:{port}"
+                    deadline = time.time() + 20
+                    while time.time() < deadline:
+                        try:
+                            with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                                if r.status == 200:
+                                    break
+                        except Exception:
+                            if proc.poll() is not None:
+                                raise RuntimeError("servidor puter murio al arrancar")
+                            time.sleep(0.2)
+                    else:
+                        raise RuntimeError("servidor puter no respondio a /health")
+
+                    def q(path, body=None):
+                        data = json.dumps(body).encode() if body is not None else None
+                        r = urllib.request.Request(
+                            base + path, data=data, method="POST",
+                            headers={"Content-Type": "application/json",
+                                     "X-API-Key": "test"})
+                        try:
+                            with urllib.request.urlopen(r, timeout=10) as resp:
+                                return resp.status, resp.read().decode()
+                        except urllib.error.HTTPError as e:
+                            return e.code, e.read().decode()
+
+                    # 1. B108 STT por Puter: 200 {"text": ...} forma OpenAI.
+                    wav = base64.b64encode(b"RIFF" + bytes(40) + b"WAVE").decode()
+                    status, raw = q("/v1/dexter-chat/transcribe", {"audio_wav_b64": wav})
+                    self.assertEqual(status, 200, raw)
+                    self.assertEqual(json.loads(raw), {"text": "hola mundo"})
+                    self.assertNotIn("test-puter-token-xyz", raw)
+                    # 2. B111 vision por Puter: 200 con message.content.
+                    png1 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42m"
+                            "P8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+                    status, raw = q("/v1/vision/screen",
+                                    {"image_base64": png1, "mime_type": "image/png",
+                                     "question": "Describe lo que se ve."})
+                    self.assertEqual(status, 200, raw)
+                    obj = json.loads(raw)
+                    self.assertEqual(obj["message"]["content"], "Dear Friend,")
+                    self.assertNotIn("test-puter-token-xyz", raw)
+                    # 3. El mock vio el wire exacto del SDK (auth en cuerpo).
+                    self.assertEqual(visto["path"], "/drivers/call")
+                    self.assertEqual(visto["content_type"], "text/plain;actually=json")
+                    self.assertEqual(len(visto["calls"]), 2)
+                    stt, vis = visto["calls"]
+                    self.assertEqual((stt["interface"], stt["driver"], stt["method"]),
+                                     ("puter-speech2txt", "ai-speech2txt", "transcribe"))
+                    self.assertEqual(stt["args"]["provider"], "openai")
+                    self.assertTrue(stt["args"]["file"].startswith("data:audio/wav;base64,"))
+                    self.assertEqual(stt["auth_token"], "test-puter-token-xyz")
+                    self.assertEqual((vis["interface"], vis["driver"], vis["method"]),
+                                     ("puter-chat-completion", "ai-chat", "complete"))
+                    self.assertEqual(vis["args"]["model"], "gpt-4o")
+                    self.assertEqual(vis["auth_token"], "test-puter-token-xyz")
+                    # 4. Upstream 429 -> 502 upstream_error (B108 y B111).
+                    visto["modo"] = "429"
+                    status, raw = q("/v1/dexter-chat/transcribe", {"audio_wav_b64": wav})
+                    self.assertEqual(status, 502, raw)
+                    self.assertEqual(json.loads(raw)["error"], "upstream_error")
+                    self.assertEqual(json.loads(raw)["status_upstream"], 429)
+                    status, raw = q("/v1/vision/screen",
+                                    {"image_base64": png1, "mime_type": "image/png"})
+                    self.assertEqual(status, 502, raw)
+                    self.assertEqual(json.loads(raw)["status_upstream"], 429)
+                finally:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+        finally:
+            mock.shutdown()
+            mock.server_close()
+
+    def test_75_puter_en_info_sin_claves(self):
+        # v65: con PUTER_AUTH_TOKEN y sin OPENAI_API_KEY, /__clon/info
+        # refleja el puente; el servidor principal de la suite (sin
+        # claves) sigue con PUTER_AUTH_TOKEN en False (test_70).
+        status, _, obj, _ = self.jreq("GET", "/__clon/info")
+        self.assertEqual(status, 200)
+        self.assertIn("PUTER_AUTH_TOKEN", obj["claves_configuradas"])
+        self.assertFalse(obj["claves_configuradas"]["PUTER_AUTH_TOKEN"])
+
+    def test_76_realtime_sin_puente_puter_con_token(self):
+        # v66 (realtime Puter NO APTO, medido en vivo): con
+        # PUTER_AUTH_TOKEN presente y sin OPENAI_API_KEY ni
+        # XAI_API_KEY, B97 y B109 siguen en 501 y el detalle nombra
+        # SOLO la clave del proveedor real (B97: OPENAI_API_KEY;
+        # B109 sin purpose: XAI_API_KEY — la efimera xAI; B109 con
+        # purpose "transcri": OPENAI_API_KEY). El WS beta de Puter
+        # exige plan de pago (error subscription_required, cierre
+        # 1008) y /drivers/call no expone ningun driver realtime —
+        # el puente Puter NO cubre el realtime. El token falso NUNCA
+        # aparece en las respuestas.
+        import tempfile
+        import threading
+        import subprocess
+        import sys
+        import time
+        port = free_port()
+        with tempfile.TemporaryDirectory(prefix="dexter-clon-rt66-",
+                                        dir=str(ROOT / "tests")) as td:
+            db = Path(td) / "rt66.db"
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                "CLERK_SECRET_KEY", "PUTER_AUTH_TOKEN",
+                                "DEXTER_CLON_PUTER_API_ORIGIN")}
+            env["DEXTER_CLON_DB"] = str(db)
+            env["PUTER_AUTH_TOKEN"] = "test-puter-token-xyz"
+            # Origen inalcanzable a proposito: el realtime no debe
+            # llamar a Puter jamas (la puerta 501 lo rechaza antes).
+            env["DEXTER_CLON_PUTER_API_ORIGIN"] = "http://127.0.0.1:1"
+            proc = subprocess.Popen(
+                [sys.executable, str(SERVER), "--port", str(port),
+                 "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                env=env, text=True)
+            try:
+                base = f"http://127.0.0.1:{port}"
+                deadline = time.time() + 20
+                while time.time() < deadline:
+                    try:
+                        with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                            if r.status == 200:
+                                break
+                    except Exception:
+                        if proc.poll() is not None:
+                            raise RuntimeError("servidor rt66 murio al arrancar")
+                        time.sleep(0.2)
+                else:
+                    raise RuntimeError("servidor rt66 no respondio a /health")
+
+                def q(path, body=None):
+                    data = json.dumps(body).encode() if body is not None else None
+                    r = urllib.request.Request(
+                        base + path, data=data, method="POST",
+                        headers={"Content-Type": "application/json",
+                                 "X-API-Key": "test"})
+                    try:
+                        with urllib.request.urlopen(r, timeout=10) as resp:
+                            return resp.status, resp.read().decode()
+                    except urllib.error.HTTPError as e:
+                        return e.code, e.read().decode()
+
+                # /__clon/info confirma el token presente (True).
+                r = urllib.request.Request(base + "/__clon/info",
+                                           headers={"X-API-Key": "test"})
+                with urllib.request.urlopen(r, timeout=10) as resp:
+                    info = json.loads(resp.read().decode())
+                self.assertTrue(info["claves_configuradas"]["PUTER_AUTH_TOKEN"])
+                self.assertFalse(info["claves_configuradas"]["OPENAI_API_KEY"])
+                # B97 (OpenAI) y B109 (xAI sin purpose; OpenAI con
+                # purpose "transcri"): 501, detalle solo la clave del
+                # proveedor real — nunca PUTER_AUTH_TOKEN.
+                for path, body, clave in [
+                        ("/v1/dexter-chat/voice-turn", {"text": "hola"},
+                         "OPENAI_API_KEY"),
+                        ("/v1/realtime/client-secret", {},
+                         "XAI_API_KEY"),
+                        ("/v1/realtime/client-secret",
+                         {"purpose": "transcri"}, "OPENAI_API_KEY")]:
+                    status, raw = q(path, body)
+                    self.assertEqual(status, 501, path)
+                    obj = json.loads(raw)
+                    self.assertEqual(obj["error"], "sin_clave_configurada")
+                    self.assertIn(clave, obj["detalle"], path)
+                    self.assertNotIn("PUTER_AUTH_TOKEN", obj["detalle"], path)
+                    self.assertNotIn("test-puter-token-xyz", raw)
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
+    def test_77_realtime_b109_sin_token_puter(self):
+        # v67 (matriz B109 sin token Puter, verificada en vivo contra
+        # v66): sin PUTER_AUTH_TOKEN ni OPENAI_API_KEY ni XAI_API_KEY,
+        # B109 sin purpose es la efimera xAI (501 XAI_API_KEY) y con
+        # purpose "transcri" usa la puerta OpenAI (501 OPENAI_API_KEY);
+        # el detalle nombra SOLO la clave del proveedor real, nunca
+        # PUTER_AUTH_TOKEN (el puente Puter no cubre el realtime, ver
+        # test_76). B97 sin token ya esta pinnado en test_73; aqui se
+        # completa la matriz con B97 incluido.
+        status, _, obj, _ = self.jreq("GET", "/__clon/info")
+        self.assertEqual(status, 200)
+        self.assertFalse(obj["claves_configuradas"]["PUTER_AUTH_TOKEN"])
+        for path, body, clave in [
+                ("/v1/dexter-chat/voice-turn", {"text": "hola"},
+                 "OPENAI_API_KEY"),
+                ("/v1/realtime/client-secret", {},
+                 "XAI_API_KEY"),
+                ("/v1/realtime/client-secret",
+                 {"purpose": "transcri"}, "OPENAI_API_KEY")]:
+            status, _, obj, _ = self.jreq("POST", path, body)
+            self.assertEqual(status, 501, path)
+            self.assertEqual(obj["error"], "sin_clave_configurada")
+            self.assertIn(clave, obj["detalle"], path)
+            self.assertNotIn("PUTER_AUTH_TOKEN", obj["detalle"], path)
+
+    def test_78_openai_sin_creditos_429_via_clon(self):
+        # v76 (Bloque 1, cableado con claves de proveedor): con
+        # OPENAI_API_KEY presente (valor FALSO de test) y el origen
+        # OpenAI apuntado a un mock local via
+        # DEXTER_CLON_OPENAI_API_ORIGIN, B108/B111/B97 y B109 con
+        # purpose "transcri" llaman al upstream real y propagan su
+        # 429 insufficient_quota / credit_balance_exhausted como 502
+        # upstream_error con status_upstream 429 (medido en vivo en
+        # v75 contra api.openai.com con la clave real: la cuenta no
+        # tiene creditos). La clave falsa NUNCA aparece en las
+        # respuestas; el mock verifica el Bearer enviado.
+        import base64
+        import tempfile
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        visto = {"calls": []}
+
+        class MockOpenAI(BaseHTTPRequestHandler):
+            def _resp(self, code, obj):
+                raw = json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(n)
+                visto["calls"].append({
+                    "path": self.path,
+                    "auth": self.headers.get("Authorization"),
+                    "content_type": self.headers.get("Content-Type"),
+                    "bytes": len(body)})
+                self._resp(429, {"error": {
+                    "message": "You have no credits remaining.",
+                    "type": "insufficient_quota",
+                    "param": None,
+                    "code": "insufficient_quota"}})
+            def log_message(self, *a):
+                pass
+
+        mock_port = free_port()
+        mock = ThreadingHTTPServer(("127.0.0.1", mock_port), MockOpenAI)
+        threading.Thread(target=mock.serve_forever, daemon=True).start()
+        try:
+            port = free_port()
+            with tempfile.TemporaryDirectory(prefix="dexter-clon-oai76-",
+                                            dir=str(ROOT / "tests")) as td:
+                db = Path(td) / "oai76.db"
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                    "CLERK_SECRET_KEY", "PUTER_AUTH_TOKEN",
+                                    "DEXTER_CLON_PUTER_API_ORIGIN",
+                                    "DEXTER_CLON_OPENAI_API_ORIGIN",
+                                    "DEXTER_CLON_XAI_CLIENT_SECRETS_URL")}
+                env["DEXTER_CLON_DB"] = str(db)
+                env["OPENAI_API_KEY"] = "test-openai-key-xyz"
+                env["DEXTER_CLON_OPENAI_API_ORIGIN"] = f"http://127.0.0.1:{mock_port}"
+                proc = subprocess.Popen(
+                    [sys.executable, str(SERVER), "--port", str(port),
+                     "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    env=env, text=True)
+                try:
+                    base = f"http://127.0.0.1:{port}"
+                    deadline = time.time() + 20
+                    while time.time() < deadline:
+                        try:
+                            with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                                if r.status == 200:
+                                    break
+                        except Exception:
+                            if proc.poll() is not None:
+                                raise RuntimeError("servidor oai76 murio al arrancar")
+                            time.sleep(0.2)
+                    else:
+                        raise RuntimeError("servidor oai76 no respondio a /health")
+
+                    def q(path, body=None):
+                        data = json.dumps(body).encode() if body is not None else None
+                        r = urllib.request.Request(
+                            base + path, data=data, method="POST",
+                            headers={"Content-Type": "application/json",
+                                     "X-API-Key": "test"})
+                        try:
+                            with urllib.request.urlopen(r, timeout=10) as resp:
+                                return resp.status, resp.read().decode()
+                        except urllib.error.HTTPError as e:
+                            return e.code, e.read().decode()
+
+                    # /__clon/info confirma la clave presente (True).
+                    r = urllib.request.Request(base + "/__clon/info",
+                                               headers={"X-API-Key": "test"})
+                    with urllib.request.urlopen(r, timeout=10) as resp:
+                        info = json.loads(resp.read().decode())
+                    self.assertTrue(info["claves_configuradas"]["OPENAI_API_KEY"])
+                    # B108 STT: 502 upstream_error 429.
+                    wav = base64.b64encode(b"RIFF" + bytes(40) + b"WAVE").decode()
+                    status, raw = q("/v1/dexter-chat/transcribe", {"audio_wav_b64": wav})
+                    self.assertEqual(status, 502, raw)
+                    obj = json.loads(raw)
+                    self.assertEqual(obj["error"], "upstream_error")
+                    self.assertEqual(obj["status_upstream"], 429)
+                    self.assertNotIn("test-openai-key-xyz", raw)
+                    # B111 vision: 502 upstream_error 429.
+                    png1 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42m"
+                            "P8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+                    status, raw = q("/v1/vision/screen",
+                                    {"image_base64": png1, "mime_type": "image/png",
+                                     "question": "Describe lo que se ve."})
+                    self.assertEqual(status, 502, raw)
+                    self.assertEqual(json.loads(raw)["status_upstream"], 429)
+                    self.assertNotIn("test-openai-key-xyz", raw)
+                    # B97 voice-turn: 502 upstream_error 429.
+                    status, raw = q("/v1/dexter-chat/voice-turn", {"text": "hola"})
+                    self.assertEqual(status, 502, raw)
+                    self.assertEqual(json.loads(raw)["status_upstream"], 429)
+                    self.assertNotIn("test-openai-key-xyz", raw)
+                    # B109 purpose transcri: 502 upstream_error 429.
+                    status, raw = q("/v1/realtime/client-secret",
+                                    {"purpose": "transcri"})
+                    self.assertEqual(status, 502, raw)
+                    self.assertEqual(json.loads(raw)["status_upstream"], 429)
+                    self.assertNotIn("test-openai-key-xyz", raw)
+                    # El mock vio las 4 llamadas con el Bearer de test.
+                    self.assertEqual(len(visto["calls"]), 4)
+                    self.assertEqual(
+                        [c["path"] for c in visto["calls"]],
+                        ["/v1/audio/transcriptions", "/v1/chat/completions",
+                         "/v1/realtime/transcription_sessions",
+                         "/v1/realtime/transcription_sessions"])
+                    for c in visto["calls"]:
+                        self.assertEqual(c["auth"], "Bearer test-openai-key-xyz")
+                    self.assertTrue(
+                        visto["calls"][0]["content_type"].startswith(
+                            "multipart/form-data; boundary="))
+                finally:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+        finally:
+            mock.shutdown()
+            mock.server_close()
+
+    def test_79_xai_sin_creditos_403_via_clon(self):
+        # v76 (Bloque 1, cableado con claves de proveedor): con
+        # XAI_API_KEY presente (valor FALSO de test) y la URL de
+        # client_secrets apuntada a un mock local via
+        # DEXTER_CLON_XAI_CLIENT_SECRETS_URL, B109 sin purpose acuna
+        # contra xAI y propaga su 403 permission-denied (team sin
+        # creditos ni licencias, medido en vivo en v75 contra
+        # api.x.ai con la clave real) como 502 upstream_error con
+        # status_upstream 403. La clave falsa NUNCA aparece en las
+        # respuestas; el mock verifica el Bearer enviado.
+        import tempfile
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        visto = {"calls": []}
+
+        class MockXAI(BaseHTTPRequestHandler):
+            def _resp(self, code, obj):
+                raw = json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(n)
+                visto["calls"].append({
+                    "path": self.path,
+                    "auth": self.headers.get("Authorization"),
+                    "body": json.loads(body.decode("utf-8"))})
+                self._resp(403, {"error": {
+                    "code": "permission-denied",
+                    "message": "Your newly created team doesn't have any credits or licenses yet."}})
+            def log_message(self, *a):
+                pass
+
+        mock_port = free_port()
+        mock = ThreadingHTTPServer(("127.0.0.1", mock_port), MockXAI)
+        threading.Thread(target=mock.serve_forever, daemon=True).start()
+        try:
+            port = free_port()
+            with tempfile.TemporaryDirectory(prefix="dexter-clon-xai76-",
+                                            dir=str(ROOT / "tests")) as td:
+                db = Path(td) / "xai76.db"
+                env = {k: v for k, v in os.environ.items()
+                       if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                    "CLERK_SECRET_KEY", "PUTER_AUTH_TOKEN",
+                                    "DEXTER_CLON_PUTER_API_ORIGIN",
+                                    "DEXTER_CLON_OPENAI_API_ORIGIN",
+                                    "DEXTER_CLON_XAI_CLIENT_SECRETS_URL")}
+                env["DEXTER_CLON_DB"] = str(db)
+                env["XAI_API_KEY"] = "test-xai-key-xyz"
+                env["DEXTER_CLON_XAI_CLIENT_SECRETS_URL"] = (
+                    f"http://127.0.0.1:{mock_port}/v1/realtime/client_secrets")
+                proc = subprocess.Popen(
+                    [sys.executable, str(SERVER), "--port", str(port),
+                     "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    env=env, text=True)
+                try:
+                    base = f"http://127.0.0.1:{port}"
+                    deadline = time.time() + 20
+                    while time.time() < deadline:
+                        try:
+                            with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                                if r.status == 200:
+                                    break
+                        except Exception:
+                            if proc.poll() is not None:
+                                raise RuntimeError("servidor xai76 murio al arrancar")
+                            time.sleep(0.2)
+                    else:
+                        raise RuntimeError("servidor xai76 no respondio a /health")
+
+                    def q(path, body=None):
+                        data = json.dumps(body).encode() if body is not None else None
+                        r = urllib.request.Request(
+                            base + path, data=data, method="POST",
+                            headers={"Content-Type": "application/json",
+                                     "X-API-Key": "test"})
+                        try:
+                            with urllib.request.urlopen(r, timeout=10) as resp:
+                                return resp.status, resp.read().decode()
+                        except urllib.error.HTTPError as e:
+                            return e.code, e.read().decode()
+
+                    # /__clon/info confirma la clave presente (True).
+                    r = urllib.request.Request(base + "/__clon/info",
+                                               headers={"X-API-Key": "test"})
+                    with urllib.request.urlopen(r, timeout=10) as resp:
+                        info = json.loads(resp.read().decode())
+                    self.assertTrue(info["claves_configuradas"]["XAI_API_KEY"])
+                    self.assertFalse(info["claves_configuradas"]["OPENAI_API_KEY"])
+                    # B109 sin purpose: 502 upstream_error 403.
+                    status, raw = q("/v1/realtime/client-secret", {})
+                    self.assertEqual(status, 502, raw)
+                    obj = json.loads(raw)
+                    self.assertEqual(obj["error"], "upstream_error")
+                    self.assertEqual(obj["status_upstream"], 403)
+                    self.assertNotIn("test-xai-key-xyz", raw)
+                    # El mock vio la llamada con el Bearer de test y
+                    # el cuerpo real (expires_after 300 s).
+                    self.assertEqual(len(visto["calls"]), 1)
+                    self.assertEqual(visto["calls"][0]["path"],
+                                     "/v1/realtime/client_secrets")
+                    self.assertEqual(visto["calls"][0]["auth"],
+                                     "Bearer test-xai-key-xyz")
+                    self.assertEqual(visto["calls"][0]["body"],
+                                     {"expires_after": {"seconds": 300}})
+                finally:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+        finally:
+            mock.shutdown()
+            mock.server_close()
+
+    def test_80_oauth_discord_start_url_real_y_state(self):
+        # v88 (B86, G-08): GET /v1/discord/oauth/start construye la
+        # authorize URL real de Discord con state guardado (tabla
+        # oauth_state, 600 s, un solo uso) y validado en el callback
+        # B271. Sin CLIENT_ID -> 501; con el -> 200 {"ok":true,"url"}.
+        # Scopes: identify + guilds + bot (INFORME-servicios.md §4.2
+        # + callback B271 con guild_id/permissions); el bitfield de
+        # permissions NO esta en el material y no se inventa.
+        status, _, obj, _ = self.jreq("GET", "/__clon/router")
+        self.assertEqual(status, 200)
+        by_id = {e["id"]: e for e in obj["endpoints"]}
+        self.assertEqual(by_id["B86"]["implementacion"], "501_sin_clave")
+        self.assertEqual(by_id["B78"]["implementacion"], "501_sin_clave")
+        impl = ESTADO["resumen"]["por_implementacion"]
+        self.assertEqual(impl["501_sin_clave"], 6)
+        self.assertEqual(impl["persistido"], 158)
+        # Sin CLIENT_ID -> 501 (servidor principal, sin claves).
+        status, _, obj, _ = self.jreq("GET", "/v1/discord/oauth/start")
+        self.assertEqual(status, 501)
+        self.assertEqual(obj["error"], "sin_clave_configurada")
+        status, _, obj, _ = self.jreq("POST", "/v1/auth/twitch/login-url", {})
+        self.assertEqual(status, 501)
+        self.assertEqual(obj["error"], "sin_clave_configurada")
+        # Servidor aparte con CLIENT_ID/SECRET falsos (nunca reales).
+        import subprocess
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="dexter-clon-oauth-",
+                                        dir=str(ROOT / "tests")) as td:
+            db = Path(td) / "oauth.db"
+            port = free_port()
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "CLERK_APP_ID",
+                                "TELEGRAM_BOT_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET",
+                                "DISCORD_PUBLIC_KEY", "DISCORD_BOT_TOKEN", "TWITCH_CLIENT_ID",
+                                "TWITCH_CLIENT_SECRET", "KICK_CLIENT_ID", "KICK_CLIENT_SECRET",
+                                "PUTER_AUTH_TOKEN", "DEXTER_CLON_PUTER_API_ORIGIN")}
+            env["DEXTER_CLON_DB"] = str(db)
+            env["DISCORD_CLIENT_ID"] = "test-discord-client-id"
+            env["DISCORD_CLIENT_SECRET"] = "test-discord-client-secret"
+            proc = subprocess.Popen(
+                [sys.executable, str(SERVER), "--port", str(port),
+                 "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                env=env, text=True)
+            try:
+                base = f"http://127.0.0.1:{port}"
+                deadline = time.time() + 20
+                while time.time() < deadline:
+                    try:
+                        with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                            if r.status == 200:
+                                break
+                    except Exception:
+                        if proc.poll() is not None:
+                            raise RuntimeError("servidor oauth murio al arrancar")
+                        time.sleep(0.2)
+                else:
+                    raise RuntimeError("servidor oauth no respondio a /health")
+
+                def q(method, path, body=None):
+                    data = json.dumps(body).encode() if body is not None else None
+                    r = urllib.request.Request(
+                        base + path, data=data, method=method,
+                        headers={"Content-Type": "application/json",
+                                 "X-API-Key": "test"})
+                    try:
+                        with urllib.request.urlopen(r, timeout=10) as resp:
+                            return resp.status, json.loads(resp.read().decode())
+                    except urllib.error.HTTPError as e:
+                        return e.code, json.loads(e.read().decode())
+
+                # 1. Start -> 200 con url real de Discord.
+                status, obj = q("GET", "/v1/discord/oauth/start")
+                self.assertEqual(status, 200, obj)
+                self.assertTrue(obj["ok"])
+                url = obj["url"]
+                parts = urllib.parse.urlsplit(url)
+                self.assertEqual(parts.scheme, "https")
+                self.assertEqual(parts.netloc, "discord.com")
+                self.assertEqual(parts.path, "/oauth2/authorize")
+                qs = urllib.parse.parse_qs(parts.query)
+                self.assertEqual(qs["client_id"], ["test-discord-client-id"])
+                self.assertEqual(qs["redirect_uri"],
+                                 ["https://kortex-backend-production-28fa32fb.up.railway.app/discord/oauth/callback"])
+                self.assertEqual(qs["response_type"], ["code"])
+                self.assertEqual(qs["scope"], ["identify guilds bot"])
+                state1 = qs["state"][0]
+                self.assertEqual(len(state1), 48)
+                self.assertRegex(state1, r"^[0-9a-f]{48}$")
+                self.assertNotIn("test-discord-client-secret", url)
+                # 2. Segundo start -> state distinto (aleatorio por llamada).
+                status, obj2 = q("GET", "/v1/discord/oauth/start")
+                state2 = urllib.parse.parse_qs(
+                    urllib.parse.urlsplit(obj2["url"]).query)["state"][0]
+                self.assertNotEqual(state1, state2)
+                # 3. Callback sin state -> 400 bad_state (antes del canje).
+                status, obj = q("GET", "/discord/oauth/callback?code=fake-code")
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+                # 4. Callback con state desconocido -> 400 bad_state.
+                status, obj = q("GET", "/discord/oauth/callback?code=fake-code&state=" + "0" * 48)
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+                # 5. Callback con el state bueno -> pasa la validacion y
+                # llega al canje: code falso -> el proveedor rechaza ->
+                # 502 upstream_error (sin exponer el secret).
+                status, obj = q("GET", "/discord/oauth/callback?code=fake-code&state=" + state1)
+                self.assertEqual(status, 502, obj)
+                self.assertEqual(obj["error"], "upstream_error")
+                self.assertNotIn("test-discord-client-secret", json.dumps(obj))
+                # 6. El mismo state ya no vale (un solo uso).
+                status, obj = q("GET", "/discord/oauth/callback?code=fake-code&state=" + state1)
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
+    def test_81_oauth_twitch_login_url_real_y_state(self):
+        # v88 (B78, G-09): POST /v1/auth/twitch/login-url construye
+        # la authorize URL real de Twitch con los 32 scopes exactos
+        # de Dexter (ENTRADA-v26-captura.md §5; NO la union de 35
+        # de Kortex) y state guardado/validado como en B86.
+        status, _, obj, _ = self.jreq("GET", "/__clon/info")
+        self.assertEqual(status, 200)
+        dexter = obj["twitch_scopes_dexter"]
+        self.assertEqual(len(dexter), 32)
+        self.assertEqual(dexter[0], "user:read:email")
+        self.assertEqual(dexter[-1], "channel:read:hype_train")
+        for s in ("chat:read", "chat:edit", "channel:manage:predictions",
+                  "channel:read:hype_train", "bits:read",
+                  "moderator:read:chatters", "channel:bot",
+                  "moderator:read:moderators"):
+            self.assertIn(s, dexter)
+        union = set(obj["twitch_scopes_union"])
+        self.assertEqual(union - set(dexter),
+                         {"user:write:chat", "user:bot", "channel:read:moderators"})
+        self.assertEqual(obj["discord_scopes"], ["identify", "guilds", "bot"])
+        # Servidor aparte con CLIENT_ID/SECRET falsos (nunca reales).
+        import subprocess
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="dexter-clon-oauth-",
+                                        dir=str(ROOT / "tests")) as td:
+            db = Path(td) / "oauth.db"
+            port = free_port()
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("OPENAI_API_KEY", "INWORLD_API_KEY", "XAI_API_KEY",
+                                "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY", "CLERK_APP_ID",
+                                "TELEGRAM_BOT_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET",
+                                "DISCORD_PUBLIC_KEY", "DISCORD_BOT_TOKEN", "TWITCH_CLIENT_ID",
+                                "TWITCH_CLIENT_SECRET", "KICK_CLIENT_ID", "KICK_CLIENT_SECRET",
+                                "PUTER_AUTH_TOKEN", "DEXTER_CLON_PUTER_API_ORIGIN")}
+            env["DEXTER_CLON_DB"] = str(db)
+            env["TWITCH_CLIENT_ID"] = "test-twitch-client-id"
+            env["TWITCH_CLIENT_SECRET"] = "test-twitch-client-secret"
+            proc = subprocess.Popen(
+                [sys.executable, str(SERVER), "--port", str(port),
+                 "--db", str(db), "--ota-dir", str(OTA_DIR)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                env=env, text=True)
+            try:
+                base = f"http://127.0.0.1:{port}"
+                deadline = time.time() + 20
+                while time.time() < deadline:
+                    try:
+                        with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                            if r.status == 200:
+                                break
+                    except Exception:
+                        if proc.poll() is not None:
+                            raise RuntimeError("servidor oauth murio al arrancar")
+                        time.sleep(0.2)
+                else:
+                    raise RuntimeError("servidor oauth no respondio a /health")
+
+                def q(method, path, body=None):
+                    data = json.dumps(body).encode() if body is not None else None
+                    r = urllib.request.Request(
+                        base + path, data=data, method=method,
+                        headers={"Content-Type": "application/json",
+                                 "X-API-Key": "test"})
+                    try:
+                        with urllib.request.urlopen(r, timeout=10) as resp:
+                            return resp.status, json.loads(resp.read().decode())
+                    except urllib.error.HTTPError as e:
+                        return e.code, json.loads(e.read().decode())
+
+                # 1. Login-url -> 200 con url real de Twitch (POST, como el cliente).
+                status, obj = q("POST", "/v1/auth/twitch/login-url", {})
+                self.assertEqual(status, 200, obj)
+                self.assertTrue(obj["ok"])
+                url = obj["url"]
+                parts = urllib.parse.urlsplit(url)
+                self.assertEqual(parts.scheme, "https")
+                self.assertEqual(parts.netloc, "id.twitch.tv")
+                self.assertEqual(parts.path, "/oauth2/authorize")
+                qs = urllib.parse.parse_qs(parts.query)
+                self.assertEqual(qs["client_id"], ["test-twitch-client-id"])
+                self.assertEqual(qs["redirect_uri"],
+                                 ["https://kortex-backend-production-28fa32fb.up.railway.app/auth/twitch/callback"])
+                self.assertEqual(qs["response_type"], ["code"])
+                self.assertEqual(qs["scope"], [" ".join(dexter)])
+                state1 = qs["state"][0]
+                self.assertEqual(len(state1), 48)
+                self.assertRegex(state1, r"^[0-9a-f]{48}$")
+                self.assertNotIn("test-twitch-client-secret", url)
+                # 2. Segundo login-url -> state distinto.
+                status, obj2 = q("POST", "/v1/auth/twitch/login-url", {})
+                state2 = urllib.parse.parse_qs(
+                    urllib.parse.urlsplit(obj2["url"]).query)["state"][0]
+                self.assertNotEqual(state1, state2)
+                # 3. Callback sin state -> 400 bad_state.
+                status, obj = q("GET", "/auth/twitch/callback?code=fake-code")
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+                # 4. Callback con state desconocido -> 400 bad_state.
+                status, obj = q("GET", "/auth/twitch/callback?code=fake-code&state=" + "0" * 48)
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+                # 5. Callback con el state bueno -> canje: code falso ->
+                # 502 upstream_error (sin exponer el secret).
+                status, obj = q("GET", "/auth/twitch/callback?code=fake-code&state=" + state1)
+                self.assertEqual(status, 502, obj)
+                self.assertEqual(obj["error"], "upstream_error")
+                self.assertNotIn("test-twitch-client-secret", json.dumps(obj))
+                # 6. El mismo state ya no vale (un solo uso).
+                status, obj = q("GET", "/auth/twitch/callback?code=fake-code&state=" + state1)
+                self.assertEqual(status, 400)
+                self.assertEqual(obj["error"], "bad_state")
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
 
 if __name__ == "__main__":
 
