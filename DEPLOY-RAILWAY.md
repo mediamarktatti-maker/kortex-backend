@@ -1,35 +1,41 @@
 # Kortex backend — despliegue GitHub → Railway
 
-Backend del clon Dexter **v39** (308 endpoints, tests 121/121 PASS),
+Backend del clon Dexter **v89** (308 endpoints, tests 133/133 PASS),
 preparado para Railway. Repositorio:
 **https://github.com/mediamarktatti-maker/kortex-backend** (rama `main`).
 
 > **RECONSTRUIDO, no el backend real de Dexter.** Reimplementación
 > (Python 3 stdlib + SQLite) del comportamiento observado del backend
 > real. El código fuente original, el backend real y su base de datos
-> no existen en público. Ver `README.md` (el README original de la v39).
+> no existen en público. Ver `README.md` (el README de la v89).
 
 ## Qué hay en este repo
 
 - `server.py` + `auth/`, `realtime/`, `spec/`, `tests/`, `tools/`, `datos/`,
   `cliente-local/`, `captura-pro/`, `captura-navegador-v33/`, `docker/`,
   `schema.sql`, `endpoints.json`, `ota-manifest.json` y los informes
-  `informe-vN.md` / `ENTRADA-vN.md` de cada versión.
+  `informe-vN.md` / `ENTRADA-vN.md` de cada versión (hasta v89).
+- `docs-servicios/` solo con 3 documentos de verificación
+  (`verificacion-clerk-v41.md`, `verificacion-tts-inworld-v42.md`,
+  `integracion-kortex-v41.md`): los necesitan `test_70`/`test_71`.
+  **Sin secretos** — solo presencia/longitud/prefijo/huellas sha256 e
+  IDs públicos por diseño. El resto de `docs-servicios/` queda fuera
+  (contiene `.env*` y `zip/` con ficheros de servicio).
 - `railway.json` (builder Dockerfile, healthcheck `/health`),
   `Dockerfile` (python:3.12-slim, sin dependencias),
   `Procfile` (alternativa Nixpacks), `.env.example`, `.gitignore`.
 
 ## Exclusiones (a propósito, no es un descuido)
 
-- `replay-v11/` (14,5 MB): resultados de replay por versión (v20–v39).
-  Historial de verificación, no código. El replay de la v39 queda
-  documentado en `informe-v39.md`.
+- `replay-v11/` (14,5 MB): resultados de replay por versión (v20–v89).
+  Historial de verificación, no código. El replay de la v89 queda
+  documentado en `informe-v89.md`.
 - `feed-clerk-v*/` (21 carpetas): informes de sondeo feed/Clerk por
   versión. También historial, no código.
-- Sin estas dos, el árbol pesa **~5,9 MB** (257 archivos) y cabe de
+- Sin estas dos, el árbol pesa **~11,4 MB** (563 archivos) y cabe de
   sobra en el límite de 16 MiB por push del conector GitHub.
 
-## Cambio Railway en `server.py` (el único cambio de código vs v39)
+## Cambio Railway en `server.py` (el único cambio de código vs v89)
 
 La v39 escuchaba solo en `127.0.0.1:18080` con `DEXTER_CLON_HOST` /
 `DEXTER_CLON_PORT`. Ahora acepta además las variables estándar de
@@ -54,7 +60,8 @@ curl http://127.0.0.1:18081/health
 # {"status":"ok","api_version":"v1","uptime_s":...,"release":"fc04fdd"}  (72 B)
 ```
 
-Tests: `python3 tests/run_tests.py` (121/121 en v39).
+Tests: `python3 tests/run_tests.py` (133/133 en v89, verificado en
+este árbol antes del push).
 
 ## Despliegue en Railway (GitHub → Railway)
 

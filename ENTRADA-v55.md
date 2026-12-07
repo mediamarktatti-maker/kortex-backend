@@ -1,0 +1,356 @@
+# ENTRADA-v55.md — Siguiente bloque recomendado para la v55
+
+## § GAPS A CERO (bloque fijo, requisito permanente de javier, 2026-12-07 00:56 CET)
+
+**BACKEND 100% IDÉNTICO. El listón es cero gaps, no "casi".** Línea base medida en v42
+(2026-12-07 00:03 UTC), delta v43 medido 2026-12-07 00:43 UTC sobre el estado
+v43 (cerrados 5, nuevos 0), delta v44 medido 2026-12-07 01:10 UTC sobre el estado
+v44 (**cerrados 0, nuevos 0** — versión de verificación, sin evidencia nueva),
+delta v45 medido 2026-12-07 01:22 UTC sobre el estado v45 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v46 medido 2026-12-07 01:39 UTC sobre el estado v46 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v47 medido 2026-12-07 01:56 UTC sobre el estado v47 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v48 medido 2026-12-07 02:14 UTC sobre el estado v48 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v49 medido 2026-12-07 02:33 UTC sobre el estado v49 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v50 medido 2026-12-07 02:50 UTC sobre el estado v50 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v51 medido 2026-12-07 03:11 UTC sobre el estado v51 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v52 medido 2026-12-07 03:29 UTC sobre el estado v52 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v53 medido 2026-12-07 03:47 UTC sobre el estado v53 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v54 medido 2026-12-07 04:06 UTC sobre el estado v54 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva).
+Router **308/308** (locales 285, sin_local 23, `501_sin_clave` 4,
+`sin_implementar` 5); inferidos 143 / observados 165; **118 respuestas
+reconstruidas con implementación local** (109 `persistido` + 9 `real_local`
+inferidos, grupo no itemizado, cerrables solo con tráfico autenticado).
+Replay strict **273/5/18**, dev **115/163/18** (v50: strict 273/5/18, dev
+115/163/18 — sin cambios de clase; 0 filas cambian de clase).
+
+**Delta en v54: cerrados 0** (todos los restantes bloqueados por
+cuenta/claves/decisión); **nuevos 0**. Quedan **20 gaps itemizados**:
+
+- G-01–G-05: B265–B269 `sin_implementar` (AutoBlur: `POST /auto-blur/session/start`,
+  `POST /auto-blur/session/end`, `GET /auto-blur/status`, `POST /auto-blur/notice`,
+  `POST /billing/blur-hours`). Bloqueados por Pro de pago + horas compradas
+  (decisión y gasto de javier).
+- G-06 B108 STT y G-07 B111 vision (`501_sin_clave`). Bloqueados por
+  `OPENAI_API_KEY` (sigue sin llegar; solo el falso positivo
+  `JARVIS_TRACE_CONTEXT`).
+- G-08 B271 y G-09 B272 (`501_sin_clave`, canje real implementado). Bloqueados
+  por client secrets + redirect URIs propias sin registrar + `code` real de un
+  solo uso.
+- G-13: `device_id`/`install_id` `987207e7…` — origen/causa NO VERIFICADOS
+  (estable 31ª/32ª pasada en v54).
+- G-14 B73; G-15 B48; G-16 B146; G-17 B57; G-18 B104; G-19 B196 (Pro de pago
+  inferido, todo lo observado es TRIAL); G-20 B47/B48.
+- G-23 JWT en modo dev (161 filas dev-status, divergencia deliberada
+  documentada; `STRICT_AUTH` existe 24/24; **pendiente de decisión**).
+- G-24 B264 WS `ws://127.0.0.1:4455` (`no_http`, sin evidencia).
+- G-25 deriva U01 (documentación).
+
+Replay strict, 5 divergencias: **0 gaps reales, 5 confirmadas/correctas**
+(H01 referencia desactualizada `8effdc3` — el vivo es `fc04fdd`; H05/H06 otro
+host hoy dado de baja; T04 endpoint Cloudflare `/cdn-cgi/trace`, fuera del
+backend; U01a referencia desactualizada — el vivo actual `dcee3111…` == clon).
+En v54: 0 cambios de clase vs v53; 50 filas difieren solo en `sha_clon`
+(mismos 49 ids que v53; 1 strict sha-only — H01, el uptime del clon no
+coincidió en esta ejecución; en v53 coincidió por casualidad).
+18 NO_COMPARABLE: 13 filas de hosts externos (H03, W07a–d, W02, W03a–b,
+W04a–b, W05, W06, C03) + 5 sin dato real (B264 ×2, H04, R03, T03).
+Dev 163 = 161 status (G-23) + 2 ya contadas (H01, U01a).
+
+Endpoints observados sin implementar (backend): **0**. Fuera del backend
+(listados, no cuentan): `externo_501` 14 (R03, C01–C04, C06, C07, U05, W02–W07;
+12 inferidos + W02/W03 observados, hosts de terceros), R01/R02 WSS realtime,
+C05 IPC.
+
+La lista debe encoger versión a versión; lo bloqueado por falta de
+cuenta/claves queda en la lista como bloqueado con su evidencia (no se borra
+ni se da por cerrado). No se da por terminado hasta 100% verificado en todo
+lo verificable sin su cuenta.
+
+## v54, en orden de impacto
+
+1. **Claves cuando lleguen:** rotación Clerk como archivo (guardar como
+   `.env.clerk` modo 600, re-verificar `GET /v1/instance` solo con lectura;
+   sigue pendiente rotar la secret key por haber pasado por el chat);
+   OpenAI/xAI → STT/realtime reales (G-06/G-07); canje real B271/B272 con
+   client secrets + redirect URIs propias registradas + `code` real
+   (G-08/G-09). Si nada llega antes de empaquetar, no bloquear: documentar
+   y dejar para v55. **Faltan solo OPENAI_API_KEY y XAI_API_KEY** (las 9
+   demás ya están en Railway desde 2026-12-07 01:31 CET).
+2. **Sesión cliente 3.5.4 contra el clon v54 (DUR=195):** vigilar gap mínimo
+   (17,539 s de v24a; v54: 19,105/18,734 s) y **device_id: ¿se mantiene
+   `987207e7…` 33ª/34ª pasada?** Vigilar si la 2ª absoluta (b) sigue en
+   la banda 25,34–30,00 s (v54: +25,908 s, a 0,568 s del borde inferior).
+   Silencio ≥189 s: 31ª vez consecutiva si se establece en ambas pasadas.
+   Los textos de sesión ya dicen "(clon v53, …)" en v54 — en v55 el clon
+   real es v54: corregir con el `sed` adicional `s/clon v53/clon v54/g`
+   al derivar los scripts (lección v54).
+3. **Feed R2 + Clerk, 39ª ventana:** ¿sigue 3.5.4? ¿Hay 3.5.5? JWKS 40ª ventana
+   sin rotación; K01/K02 LM + PoP; K07 normalizar id efímero + timestamps
+   (usar client_<ID> para el sha normalizado, lección v51);
+   **vigilar si `X-Clerk-Cell` vuelve** (ausente 17ª ventana consecutiva en
+   v54). Comparación clon 16/16.
+4. **`/health` en vivo:** release (¿sigue `fc04fdd`?) + uptime + tamaño, antes
+   de parchear nada.
+5. **Decisión pendiente G-23** (JWT en modo dev) y Frontend API de Kortex:
+   ¿el clon sirve la Frontend API de Kortex o sigue sirviendo el Clerk
+   capturado de Dexter? Sin decisión de javier, no cambiar el comportamiento.
+6. **Leftovers del directo (sin evidencia nueva, documentar):** B73, B48 expected_revision, B146, B57, B104, B196 (Pro de pago inferido, todo lo observado es TRIAL). AutoBlur sigue 0 en 3 capturas. 7) **Limpieza:** deriva U01 preexistente (inferido en endpoints.json, observado en endpoints-estado.json): documentar, no tocar sin evidencia. 8) **Docker:** bloqueado en esta VM (dockerd arranca, docker run falla setns). Documentado; no reintentarlo sin cambio de entorno. 9) **§ GAPS A CERO en informe-v55.md con el delta v55 (cerrados, nuevos, total restante).**
+
+## Lecciones vigentes
+
+- **v54:** la 2ª absoluta (b) sigue EN BANDA (+25,908 s, a
+  0,568 s del borde inferior; v53b +25,740 s, a 0,400 s) — solo
+  observación (decisión v24: el gap es el único criterio; gap (b)
+  18,734 s en rango). No es una regresión. El gap (a) 19,105 s es
+  el mayor de la serie reciente (v50–v54) sin amenazar el mínimo
+  histórico 17,539 s (v24a).
+- **v54:** en el replay, 50 filas difieren solo en `sha_clon` vs v53
+  (mismos 49 ids que v53; 1 strict sha-only — H01, el `uptime_s`
+  del clon no coincidió en esta ejecución). 0 cambios de clase.
+- **v54:** el texto heredado "(clon v52, …)" quedó CORREGIDO a
+  "(clon v53, …)" en los 8 scripts de sesión al derivar sesion-v54
+  (`sed s/clon v52/clon v53/g`; también "Clon v52 propio" → "Clon v53
+  propio" en start-clon — ese segundo `sed` es aparte porque el
+  primero es case-sensitive y no caza la `C` mayúscula). En v55, el clon
+  real es v54: aplicar el `sed` adicional `s/clon v53/clon v54/g` al
+  derivar los scripts.
+- **v54:** K01 LM nueva generación 16:25:11 GMT DEN HIT (v53: 14:31:04
+  GMT ORD HIT) con el mismo cuerpo sha `5d8dd15b`; K02 nueva generación
+  04:02:28 GMT ATL HIT (v53: 03:42:14 GMT DEN HIT). K07 normalizado con
+  id → `client_<ID>` da sha `7838f44486fed793` — mismo sha normalizado
+  que en v49/v50/v51/v52/v53.
+
+- **v53:** la 2ª absoluta (b) VUELVE A LA BANDA (+25,740 s, a
+  0,400 s del borde inferior) tras caer por debajo en v52 (+24,903 s,
+  a 0,437 s) — solo observación (decisión v24: el gap es el único
+  criterio; gap (b) 18,830 s en rango). No es una regresión.
+- **v53:** en el replay, 1 fila strict difiere en `sha_clon` vs v52
+  (H01) porque el `uptime_s` del clon no coincidió en esta ejecución
+  (en v52 coincidió por casualidad). 50 filas difieren solo en
+  `sha_clon` (mismos 49 ids que v52). 0 cambios de clase.
+- **v53:** el texto heredado "(clon v51, …)" quedó CORREGIDO a
+  "(clon v52, …)" en los 8 scripts de sesión al derivar sesion-v53
+  (`sed s/clon v51/clon v52/g`; también "Clon v51 propio" → "Clon v52
+  propio" en start-clon — ese segundo `sed` es aparte porque el
+  primero es case-sensitive y no caza la `C` mayúscula). En v54, el clon
+  real es v53: aplicar el `sed` adicional `s/clon v52/clon v53/g` al
+  derivar los scripts.
+- **v53:** K02 nueva generación 03:42:14 GMT DEN HIT (v52: 03:25:37
+  GMT EWR HIT). K07 normalizado con id → `client_<ID>` da sha
+  `7838f44486fed793` — mismo sha normalizado que en v49/v50/v51/v52.
+
+- **v52:** la 2ª absoluta (b) cae POR DEBAJO de la banda (+24,903 s, a
+  0,437 s del borde inferior) — 2ª vez en la serie tras v39b (+25,184 s).
+  Solo observación (decisión v24: el gap es el único criterio; gap (b)
+  18,795 s en rango). No es una regresión.
+- **v52:** en el replay, 0 filas strict difieren en `sha_clon` vs v51
+  (en v51 la única strict era H01 por `uptime_s`); el sha strict de H01
+  es idéntico en v51/v52 — el uptime del clon coincidió en ambas
+  ejecuciones. 49 filas difieren solo en `sha_clon` (mismos 49 ids que
+  v51). 0 cambios de clase.
+- **v52:** el texto heredado "(clon v50, …)" quedó CORREGIDO a
+  "(clon v51, …)" en los 8 scripts de sesión al derivar sesion-v52
+  (`sed s/clon v50/clon v51/g`; también "Clon v50 propio" → "Clon v51
+  propio" en start-clon). En v53, el clon real es v52: aplicar el
+  `sed` adicional `s/clon v51/clon v52/g` al derivar los scripts.
+- **v52:** el clon 18097 para la comparación del feed se arrancó en
+  primer plano de `muse.exec` con redirección directa a fichero
+  (`> logs-compara-v52.log 2>&1`, PID 66228 del proceso `python3`,
+  parado después por PID exacto; puerto libre). El exec en segundo
+  plano termina con exit 143 SIGTERM al pararlo — es el kill
+  esperado, no un fallo. **Nunca `| tee | head` en el pipe del clon:
+  redirigir a fichero.**
+- **v52:** el log del clon (a) tiene 19 líneas (igual que v51a) por
+  UNA sonda manual `GET /health` previa contra el clon
+  (03:16:05.046); la (b) tiene 28, igual que v51b, por la sonda manual
+  previa (03:20:33.746) más las 6 sondas AutoBlur post-sesión. Las
+  líneas extra son esas sondas, no tráfico del cliente.
+- **v52:** K01 LM se mantiene en 14:31:04 GMT ORD HIT (igual que v51);
+  K02 nueva generación 03:25:37 GMT EWR HIT (v51: 03:06:43 GMT ORD
+  EXPIRED). K07 normalizado con id → `client_<ID>` da sha
+  `7838f44486fed793` — mismo sha normalizado que en v49/v50/v51.
+
+- **v51:** el texto heredado "(clon v49, …)" quedó CORREGIDO a
+  "(clon v50, …)" en los 8 scripts de sesión al derivar sesion-v51
+  (`sed s/clon v49/clon v50/g`; también "Clon v49 propio" → "Clon v50
+  propio" en start-clon). En v52, el clon real es v51: aplicar el
+  `sed` adicional `s/clon v50/clon v51/g` al derivar los scripts.
+- **v51:** el multiset de `electron.log` SIN ordenar muestra
+  reordenación de líneas (orden asíncrono de Chromium entre
+  ejecuciones); la comparación canónica es la ordenada
+  (`normaliza-electron.py` + `LC_ALL=C sort`): 0 diff (a) vs (b)
+  y vs v50 salvo rutas. No es una regresión.
+- **v51:** el clon 18097 para la comparación del feed se arrancó en
+  primer plano de `muse.exec` con redirección directa a fichero
+  (`> logs-compara-v51.log 2>&1`, PID 62562 del proceso `python3`,
+  parado después por PID exacto; puerto libre). El exec en segundo
+  plano termina con exit 143 SIGTERM al pararlo — es el kill
+  esperado, no un fallo. **Nunca `| tee | head` en el pipe del clon:
+  redirigir a fichero.**
+- **v51:** la 2ª absoluta (b) vuelve a acercarse al borde inferior de
+  la banda (+26,037 s, a 0,697 s — mismo valor que v46b) tras
+  alejarse en v50 (+27,543 s, a 2,203 s). Solo observación.
+- **v51:** el log del clon (a) tiene 19 líneas (igual que v50a) por
+  UNA sonda manual `GET /health` previa contra el clon
+  (02:58:00.136); la (b) tiene 28, igual que v50b, por la sonda
+  manual previa (03:02:20.174) más las 6 sondas AutoBlur
+  post-sesión. Las líneas extra son esas sondas, no tráfico del
+  cliente.
+- **v51:** K07 normalizado con id → `client_<ID>` da sha
+  `7838f44486fed793` — mismo sha normalizado que en v49/v50
+  (la variante con `client_X` da otro sha; usar siempre
+  `client_<ID>` para comparar con la serie).
+- **v50:** el texto heredado "(clon v48, …)" quedó CORREGIDO a
+  "(clon v49, …)" en los 8 scripts de sesión al derivar sesion-v50
+  (`sed s/clon v48/clon v49/g`; también "Clon v48 propio" → "Clon v49
+  propio" en start-clon). En v51, el clon real es v50: aplicar el
+  `sed` adicional `s/clon v49/clon v50/g` al derivar los scripts.
+- **v50:** el log del clon (a) tiene 19 líneas (v49a: 20) porque en v50
+  solo se hizo UNA sonda manual `GET /health` previa contra el clon
+  (02:39:07.421); la (b) tiene 28, igual que v49b, por la sonda manual
+  previa (02:43:24.756). Las líneas extra son esas sondas, no tráfico
+  del cliente. Si se quiere el conteo exacto de v49, hacer una segunda
+  sonda previa en la (a).
+- **v50:** el clon 18097 para la comparación del feed se arrancó en
+  primer plano de `muse.exec` con redirección directa a fichero
+  (`> logs-compara-v50.log 2>&1`, PID 58894 del proceso `python3`,
+  parado después por PID exacto; puerto libre). **Nunca `| tee | head`
+  en el pipe del clon: redirigir a fichero.**
+- **v49:** el texto heredado "(clon v47, …)" quedó CORREGIDO a
+  "(clon v48, …)" en los 8 scripts de sesión al derivar sesion-v49
+  (`sed s/clon v47/clon v48/g`; también "Clon v47 propio" → "Clon v48
+  propio" en start-clon). En v50, el clon real es v49: aplicar el
+  `sed` adicional `s/clon v48/clon v49/g` al derivar los scripts.
+- **v49:** el log del clon (a) tiene 20 líneas (v48a: 19) por una
+  segunda sonda manual `GET /health` previa contra el clon
+  (02:19:45.624, comprobación del uptime — el uptime del clon es por
+  diseño `100000 + elapsed`, siempre 6 dígitos); la (b) tiene 28,
+  igual que v48b, por la sonda manual previa (02:24:24.220). Las
+  líneas extra son esas sondas, no tráfico del cliente. Si se quiere
+  el conteo exacto de v48, hacer una sola sonda previa.
+- **v49:** el clon 18097 para la comparación del feed se arrancó
+  primero con `| tee log | head -3` (patrón prohibido, lección v29)
+  — sobrevivió, pero se paró por PID exacto (55270) y se rearrancó
+  limpio con redirección directa a fichero (PID 55324). **Nunca
+  `| tee | head` en el pipe del clon: redirigir a fichero.**
+- **v48:** el texto heredado "(clon v45, …)" quedó CORREGIDO a
+  "(clon v47, …)" en los 6 scripts de sesión al derivar sesion-v48
+  (`sed s/clon v45/clon v47/g`; también "Clon v42 propio" → "Clon v47
+  propio" en start-clon). En v49, el clon real es v48: aplicar el
+  `sed` adicional `s/clon v47/clon v48/g` al derivar los scripts.
+- **v48:** el clon 18097 para la comparación del feed se arrancó en
+  primer plano de `muse.exec` (sin `&`, lección v47 aplicada); el
+  proceso `python3` quedó vivo (PID 51659, verificado con `ss -ltnp`)
+  y se paró después por PID exacto. Sin efecto en los datos.
+- **v48:** el log del clon (b) tiene 28 líneas (v47b: 27) por la sonda
+  manual `GET /health` previa contra el clon (02:06:32.904); la (a)
+  tiene 19, igual que v47a, por la misma sonda (02:01:20.547). La
+  línea extra es esa sonda, no tráfico del cliente.
+- **v47:** la cabecera de `run-sesion-v47.sh` / `run-sesion-v47b.sh` y de
+  `probes-autoblur-v47b.py` sigue diciendo "(clon v45, …)" — texto heredado
+  de v46 que el `sed v46→v47` no tocó (en v46 la sesión corría contra el
+  clon v45); el clon real de v47 era v46 (md5 `c94afd12…` verificado). En
+  v48, corregir el texto al derivar los scripts (o aceptar el `sed`
+  adicional `s/clon v46/clon v47/g` sobre los scripts de sesión).
+- **v47:** el clon 18097 para la comparación del feed se arrancó con `&`
+  en segundo plano de `muse.exec` — el exec devolvió
+  `output_drain_timeout` (salida abierta, sin fallo del clon); el proceso
+  `python3` quedó vivo (PID 47997, verificado con `ss -ltnp`) y se paró
+  por PID exacto. Sin efecto en los datos.
+- **v47:** el `sed` de sesión en DOS pasadas (`V46→V47` y `v46→v47`) dejó
+  la `V` mayúscula de `V46-passthrough` bien desde el montaje — sin
+  renombre manual (lección v46 aplicada).
+- **v46:** el `sed v45→v46` no tocó la `V` mayúscula de `V45-passthrough`
+  en los scripts de sesión — el directorio de logs de la (a) se renombró a
+  `V46-passthrough` antes del análisis y los scripts se corrigieron con
+  `sed -i 's/V45/V46/g'` antes de la (b). En v47, revisar la `V` mayúscula
+  al renombrar (o usar dos `sed`, uno para `V45→V46` y otro para `v45→v46`).
+- **v46:** en v46 sí se repitió la sonda manual `GET /health` previa contra
+  el clon — el log del clon (a) tiene 1 línea más que v45a (19 vs 18).
+  La línea extra es esa sonda, no tráfico del cliente. Sin efecto en el
+  veredicto.
+- **v46 (sesión):** `eventos_telemetria` 0 en ambas DB es el comportamiento
+  correcto del clon v45 (G-12: envelopes sin DSN → 401 Sentry exacto, sin
+  almacenar), no una regresión (v44 tenía 1 porque corrió contra v43…
+  en v45/v46 el clon ya es v44/v45).
+- **v45:** en v45 no se repitió la sonda manual `GET /health` previa contra
+  el clon — el log del clon tiene 1 línea menos por pasada que v44 (18/27
+  vs 19/28). La línea extra de v44 era esa sonda, no tráfico del cliente.
+  Sin efecto en el veredicto; si se quiere el conteo exacto de v44, repetir
+  la sonda (no necesario).
+- **v45:** `analiza-sesion.py` ya fija `datetime(2026, 12, 7, …)` desde v44
+  — sin incidencia de fecha en v45 (los silencios salieron correctos al
+  primer análisis). Lección permanente: **actualizar la fecha hardcodeada
+  del analizador en cada versión (o derivarla de `fin.txt`); verificar
+  siempre el silencio a mano (fin.txt − último POST).**
+- **v44:** `analiza-sesion.py` fija la fecha de los timestamps del log del
+  clon en `datetime(2026, 12, 6, …)` (líneas 40 y 59) — la sesión v44 corre
+  el 2026-12-07, así que el primer análisis dio silencio [86604, 86605] s
+  (un día de más). Corregida la fecha a 2026-12-07 y re-analizadas ambas
+  pasadas. Lección: **actualizar la fecha hardcodeada del analizador en
+  cada versión (o derivarla de `fin.txt`); verificar siempre el silencio
+  a mano (fin.txt − último POST).**
+- **v43:** el parche falló tres veces antes de aplicar limpio: (1) ancla del
+  bloque MP3-crudo de test_71 — la línea del bytes literal lleva `\n` y el
+  ancla usaba el nombre ya renombrado (el renombre global se aplica antes
+  en la lista); (2) ancla del bloque de documentación de test_71 — el
+  comentario no existe en el fichero; (3) `real_body()` en replay.py —
+  `rec.get("endpoint")` no existe (el registro usa `"id"`) y `sha` se
+  referenciaba antes de asignarse (el primer replay post-parche dio 271/7/18
+  en vez de 273/5/18). Lecciones: verificar cada ancla con `count()` en
+  Python contra el texto ORIGINAL antes de fijarla; el orden de las
+  sustituciones importa (un ancla que depende de un renombre debe aplicarse
+  ANTES que él); no referenciar variables antes de asignarlas.
+- **v43 (tests):** el primer run post-parche dio 122/124 — test_72 sin
+  importar `clon_server` (NameError) y test_14 con T01/T02 en 401 (cuerpo
+  `{}` sin DSN). Corregir en el parche, no a mano: import local en test_72
+  y `{"dsn": "test"}` para T01/T02 en el barrido.
+- **v43 (sesión):** crear `logs/` en el montaje ANTES de arrancar el clon
+  (el `tee` de la pasada (a) falló porque `logs/` no existía; el log se
+  reconstruyó desde la salida de la sesión).
+- **v42:** el parche falló en P1e porque el ancla del detalle 502 termina en
+  `"})`, no en `")` — restaurado desde backups `.v41` y reaplicado limpio.
+  Verificar el final exacto del ancla antes de fijar `count=`.
+- **v41:** `grep -c` cuenta LÍNEAS, no ocurrencias. Antes de fijar un ancla,
+  verificar con `count()` en Python o con `grep -o`.
+- **v40:** `k07-efimero-vNN.md` vive en la RAÍZ de `dexter-clon/`, no en
+  `feed-clerk-vNN/` (el empaquetador lo espera en raíz). El ancla de cola del
+  párrafo de integración del INDICE comparte texto con la nota de `informe-vNN.md` — distinguirla por el cierre `",` (INDICE) frente a `"),`
+  (nota FILES).
+- **v41 (verificación Clerk):** `urllib` agota el timeout (20 s) contra el
+  proxy al llamar a `api.clerk.com` — usar `curl -K -` con la clave solo por
+  stdin del config, nunca en disco, argv ni salida.
+- **v39:** `span_replace` conserva el ancla de inicio — el bloque nuevo NO
+  debe re-incluirla.
+- Generador de parche: al sustituir texto viejo extraído por `span`, el texto
+  nuevo debe terminar exactamente igual que el viejo (con o sin `\n` final);
+  el ancla de fin debe ser un comentario único posterior, no una línea
+  `assertEqual` repetida. Verificar conteos de literales con `grep -c` antes
+  de fijar `count=`. Al añadir un id a un set `ESPECIAL_*`, verificar que
+  también esté en `ESPECIAL`. Al hacer `replace` sobre un gate-comment
+  acumulado, el argumento viejo es la línea NUEVA del parche anterior. Nunca
+  emitir rutas Windows con barras invertidas en un script generado.
+- **/tmp es un tmpfs de 512 MB: NUNCA extraer ni verificar ahí.** Todo bajo
+  `~/workspace/dexter-clon/`. Verificar ZIPs con `zipfile` en memoria.
+- Todo en PRIMER PLANO de `muse.exec` (nunca `setsid nohup … &`); servidores
+  locales con PID guardado, SE PARAN al final, puertos libres confirmados.
+  **Parar procesos por PID exacto, nunca `pkill -f`.** Nunca
+  `| tee log | head -5` en el pipe del clon (lo rompe, rc=52 — v29); long waits
+  con `exec` + `sleep`, no `process.poll` largo.
+- `informe-vNN.md` debe estar COMPLETO (sin placeholders) ANTES de empaquetar
+  (lección v37). `ENTRADA-vN+1.md` debe quedar DENTRO del ZIP (lección v40).
+- LEGIONS + heartbeat pausados desde 2026-12-06 00:22 CET por orden de javier
+  (100% Dexter); no es cancelación, reactivar solo cuando él lo diga.
+- Railway EN VIVO desde 2026-12-07 01:22 CET (kortex-backend, release
+  `fc04fdd`); cada push a main redespliega. Faltan solo OPENAI_API_KEY y
+  XAI_API_KEY. Nada se entrega a javier directamente.

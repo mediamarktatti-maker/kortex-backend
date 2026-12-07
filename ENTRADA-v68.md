@@ -1,0 +1,169 @@
+# ENTRADA v68 — plan del coordinador (dexter-clon)
+
+Fecha: 2026-12-07. Base: **v67 entregada** (ZIP
+`~/workspace/your_files/dexter-clon-backend-v67-20261207.zip`,
+tests 129/129 PASS, router 308/308). Orden permanente de javier
+(2026-12-06 10:22 CET): **"nunca te pares hasta tener el clon
+idéntico"**. Trabajo en `~/workspace/dexter-clon/`. Al terminar,
+informe + ZIP a mí (el padre), NADA a javier directamente.
+
+## Estado v67 (verificado)
+
+- Router 308/308 (locales 285, sin_local 23, `501_sin_clave` 2,
+  `sin_implementar` 5); tests 129/129 PASS (77 servidor + 28
+  realtime + 24 STRICT_AUTH; test nuevo 77); replay strict 273/5/18, dev
+  115/163/18 (0 cambios de clase vs v66; 50 filas difieren solo
+  en `sha_clon` — 49 en dev, 49 ids únicos, más H01 en strict,
+  divergencia conocida; **0 strict sha-only entre las filas
+  EXACTO**; 5 divergencias strict confirmadas/correctas: H01,
+  H05, H06, T04, U01a; 0 gaps reales).
+- **§ GAPS A CERO delta v67: cerrados 0, nuevos 0; quedan 18 de 25.**
+- Realtime: **OPENAI_API_KEY/XAI_API_KEY siguen sin llegar**
+  (re-comprobado al arrancar v67). B97 sigue solo-OpenAI y B109
+  solo-xAI (purpose `transcri`: OpenAI); test_77 pinna la matriz
+  B109 sin token Puter (verificada en vivo contra v66: sin purpose
+  → 501 `XAI_API_KEY`; purpose transcri → 501 `OPENAI_API_KEY`;
+  detalle nunca nombra `PUTER_AUTH_TOKEN`). Puter NO se re-probó
+  en v67 (NO APTO por plan de pago, medido en v66 — no re-probar
+  el WS beta sin cambio de plan; solo re-verificar si javier
+  contrata el plan de pago). G-06/G-07 siguen cerrados por el
+  puente Puter (STT y visión).
+- Sesión 3.5.4 vs clon v66, DUR=195, sin regresión: gaps
+  18,597/19,232 s; silencio ≥189 s 43ª vez consecutiva
+  ([201,844, 202,844] / [205,240, 206,240] s); **2ª absoluta (a)
+  +28,323 s en banda** (a 1,677 s del borde SUPERIOR — segunda (a)
+  más cercana tras v61a +29,326 s); (b) +25,895 s en banda a 0,555 s
+  del borde inferior. **`device_id` SE MANTIENE en `5154008e…`
+  4ª/5ª pasada** (sin reinicio nuevo en v67; derivación exacta
+  sigue sin verificar). Sondas (b) en UNA sola ejecución (lección
+  v66 aplicada: sin redirigir; RL 599/60, bucket fresco); clon (b)
+  28 líneas (no 41); DB 2 filas `sesion_acceso` en ambas.
+- Feed + Clerk, 51ª ventana, 11/11 sin cambios reales de cuerpo:
+  sigue 3.5.4; JWKS 52ª ventana sin rotación (cuerpo `5d8dd15b`);
+  K01 LM nueva generación 16:25:11 GMT Dec 6 (PoP DEN, HIT, Age
+  67744); K02 nueva generación 08:23:13 GMT (PoP ORD, HIT, con Age
+  780 — 35 líneas, antes 34); K07 normalizado byte-idéntico sha
+  `7838f44486fed793`; **`X-Clerk-Cell` AUSENTE 30ª ventana
+  consecutiva**; comparación clon 16/16.
+- `/health` en vivo sigue `fc04fdd` (~08:48 UTC, uptime 67.972 s,
+  71 B; Railway uptime 129.846 s, 72 B); `/widgets/health` 401,
+  38 B.
+- Rotación de la secret key de Clerk sigue pendiente
+  (`clerk.txt` 283 líneas, md5 `fcf3fe6be55bb82100fcb1a3fa62f253`
+  sin cambio). Token de Puter en `docs-servicios/.env.puter`
+  (modo 600, 381 B) — **NUNCA reproducir su valor; como pasó por
+  el chat, conviene revocarlo/regenerarlo en el dashboard de
+  Puter cuando javier pueda (avisar en el informe, no hacerlo)**.
+  Faltan solo `OPENAI_API_KEY` y `XAI_API_KEY` (9 claves ya en
+  Railway). G-23 (JWT en modo dev) y Frontend API de Kortex sin
+  decisión de javier: sin decisión, no cambiar el comportamiento.
+- Lección v67: la ancla del historial de `server.py` es el final
+  de la ÚLTIMA entrada (la v66 termina en `...sin cambio):`, no
+  `...con cambio):` como la v65) — verificar el final real de la
+  línea 610 antes de escribir el parche.
+
+## BLOQUE 1 — Realtime (si llegan las claves; si no, documentar)
+
+1. **Claves cuando lleguen:** `OPENAI_API_KEY` / `XAI_API_KEY` →
+   realtime real B97 (OpenAI) y B109 (xAI sin purpose; OpenAI con
+   purpose `transcri`). Si no llegan antes de empaquetar, no
+   bloquear: documentar y dejar para v69. **Puter ya no es vía
+   para el realtime** (NO APTO por plan de pago, medido en v66 —
+   no re-probar el WS beta sin cambio de plan; solo re-verificar
+   si javier contrata el plan de pago).
+2. **Canje real B271/B272** con client secrets + redirect URIs
+   propias registradas + `code` real (G-08/G-09). Si nada llega,
+   documentar y dejar para v69.
+
+## Alcance v68 (resto, en orden de impacto)
+
+1. Sesión cliente 3.5.4 contra el clon **v67**, DUR=195: vigilar
+   gap mínimo (17,539 s de v24a; v67: 18,597/19,232 s) y
+   `device_id`: ¿se mantiene `5154008e…` 6ª/7ª pasada? Vigilar la
+   2ª absoluta (a) tras acercarse a 1,677 s del borde SUPERIOR en
+   v67a (banda 25,34–30,00 s) y la (b) (v67: +25,895 s, a 0,555 s
+   del borde inferior). Silencio ≥189 s: 44ª vez consecutiva si
+   se establece en ambas pasadas. Textos de sesión ya dicen
+   "(clon v66, …)" en v67 — en v68 el clon real es v67: corregir
+   con el sed adicional `s/clon v66/clon v67/g` al derivar los
+   scripts (lección v64; el segundo sed "Clon v66 propio" →
+   "Clon v67 propio" es aparte porque el primero es case-sensitive).
+   **Nunca redirigir la salida de `probes-v68b.py`** (lección v66:
+   el script escribe su propio fichero vía `OUT`; invocar con
+   `python3` directamente).
+2. Feed R2 + Clerk, 52ª ventana: ¿sigue 3.5.4? ¿Hay 3.5.5? JWKS
+   53ª ventana sin rotación; K01/K02 LM + PoP; K07 normalizar id
+   efímero + timestamps (usar `client_<ID>` para el sha
+   normalizado, lección v51); vigilar si `X-Clerk-Cell` vuelve
+   (ausente 30ª ventana consecutiva en v67). Comparación clon
+   16/16.
+3. `/health` en vivo: release (¿sigue `fc04fdd`?) + uptime +
+   tamaño, antes de parchear nada.
+4. Decisión pendiente G-23 (JWT en modo dev) y Frontend API de
+   Kortex: sin decisión de javier, no cambiar el comportamiento.
+5. Leftovers del directo (sin evidencia nueva, documentar): B73,
+   B48 `expected_revision`, B146, B57, B104, B196 (Pro de pago
+   inferido, todo lo observado es TRIAL). AutoBlur sigue 0 en 3
+   capturas.
+6. Limpieza: deriva U01 preexistente (inferido en
+   `endpoints.json`, observado en `endpoints-estado.json`):
+   documentar, no tocar sin evidencia.
+7. Docker: bloqueado en esta VM (dockerd arranca, `docker run`
+   falla setns). Documentado; no reintentarlo sin cambio de
+   entorno.
+8. § GAPS A CERO en `informe-v68.md` con el delta v68
+   (cerrados, nuevos, total restante). La lista debe encoger
+   versión a versión; lo bloqueado por falta de cuenta/claves
+   queda en la lista como bloqueado con su evidencia (no se
+   borra ni se da por cerrado). No se da por terminado hasta
+   100% verificado en todo lo verificable sin su cuenta.
+
+## Empaquetar
+
+`~/workspace/your_files/dexter-clon-backend-v68-20261207.zip` con:
+`server.py` actualizado, tests/ ampliados (`RESULTADOS.md`),
+`informe-v68.md` COMPLETO sin placeholders ANTES de empaquetar,
+`INDICE.md`, `ENTRADA-v69.md` DENTRO del ZIP, `MD5SUMS.txt`.
+Verificar: `unzip -t` limpio + md5 + `zipfile` en memoria +
+`MD5SUMS` en memoria + `informe-v68.md` byte-idéntico a disco +
+`ENTRADA-v69.md` dentro del ZIP. Trabajo en
+`~/workspace/dexter-clon/`. v1–v67 y captura-total intactos
+(md5 re-verificados). **Cita tamaños de ENTRADA medidos con
+`ls`** (lección v52/v61).
+
+## Reglas duras
+
+- /tmp es un tmpfs de 512 MB: NUNCA extraigas ni verifiques ahí.
+  Todo bajo `~/workspace/dexter-clon/`. Verificar ZIPs con
+  `zipfile` en memoria.
+- Todo en PRIMER PLANO de `muse.exec` (nunca `setsid nohup … &`);
+  servidores locales con PID guardado, SE PARAN al final,
+  puertos libres confirmados. Parar procesos por PID exacto,
+  nunca `pkill -f`. Nunca `| tee log | head -5` en el pipe del
+  clon (lo rompe, rc=52 — v29); redirigir a fichero.
+- Precisión total: cada cifra verificada con la tool real. Lo no
+  verificado se marca NO VERIFICADO, nunca se inventa. Verifica
+  colisiones de IDs antes de asignar (máx. B=272, C=6; B273 y
+  C08 libres).
+- `app-update.yml` a `.../prod` ANTES de la primera pasada;
+  verificar el canal en el primer `ui-updates` (debe ser `prod`
+  con `reason: 'main_mismatch'`); restaurar a `.../updater`
+  después de la pasada (b).
+- `server.py` no toma puerto posicional — usar `--port N`; tarda
+  >6 s en arrancar (esperar ~10 s). El clon de comparación
+  18097 se arranca a mano (sin start-clon para ese puerto):
+  parar por el PID del proceso `python3`, no el del wrapper
+  bash.
+- El ZIP nunca lleva su propio tamaño/md5 en el informe
+  (autorreferecia — van en el informe de entrega del coordinador).
+- Al terminar la v68, NO te detengas: deja `ENTRADA-v69.md` con
+  el siguiente bloque y sigue con la v69 en el mismo trabajo si
+  el handoff lo permite; si no, lo arranco yo al recibir tu
+  informe. El trabajo solo termina con el clon idéntico en todo
+  lo verificable sin la cuenta de javier.
+
+## Entrega
+
+Informe final a mí con: endpoints, tests, sesiones del cliente
+contra el clon, qué quedó NO VERIFICADO, y tamaño/md5 del ZIP.
+Nada a javier directamente.

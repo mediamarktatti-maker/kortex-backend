@@ -1,0 +1,183 @@
+# ENTRADA-v47.md — Siguiente bloque recomendado para la v47
+
+## § GAPS A CERO (bloque fijo, requisito permanente de javier, 2026-12-07 00:56 CET)
+
+**BACKEND 100% IDÉNTICO. El listón es cero gaps, no "casi".** Línea base medida en v42
+(2026-12-07 00:03 UTC), delta v43 medido 2026-12-07 00:43 UTC sobre el estado
+v43 (cerrados 5, nuevos 0), delta v44 medido 2026-12-07 01:10 UTC sobre el estado
+v44 (**cerrados 0, nuevos 0** — versión de verificación, sin evidencia nueva),
+delta v45 medido 2026-12-07 01:22 UTC sobre el estado v45 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva),
+delta v46 medido 2026-12-07 01:39 UTC sobre el estado v46 (**cerrados 0, nuevos 0**
+— versión de verificación, sin evidencia nueva).
+Router **308/308** (locales 285, sin_local 23, `501_sin_clave` 4,
+`sin_implementar` 5); inferidos 143 / observados 165; **118 respuestas
+reconstruidas con implementación local** (109 `persistido` + 9 `real_local`
+inferidos, grupo no itemizado, cerrables solo con tráfico autenticado).
+Replay strict **273/5/18**, dev **115/163/18** (v45: strict 273/5/18, dev
+115/163/18 — sin cambios de clase; 0 filas cambian de clase).
+
+**Delta en v46: cerrados 0** (todos los restantes bloqueados por
+cuenta/claves/decisión); **nuevos 0**. Quedan **20 gaps itemizados**:
+
+- G-01–G-05: B265–B269 `sin_implementar` (AutoBlur: `POST /auto-blur/session/start`,
+  `POST /auto-blur/session/end`, `GET /auto-blur/status`, `POST /auto-blur/notice`,
+  `POST /billing/blur-hours`). Bloqueados por Pro de pago + horas compradas
+  (decisión y gasto de javier).
+- G-06 B108 STT y G-07 B111 vision (`501_sin_clave`). Bloqueados por
+  `OPENAI_API_KEY` (sigue sin llegar; solo el falso positivo
+  `JARVIS_TRACE_CONTEXT`).
+- G-08 B271 y G-09 B272 (`501_sin_clave`, canje real implementado). Bloqueados
+  por client secrets + redirect URIs propias sin registrar + `code` real de un
+  solo uso.
+- G-13: `device_id`/`install_id` `987207e7…` — origen/causa NO VERIFICADOS
+  (estable 15ª/16ª pasada en v46).
+- G-14 B73; G-15 B48; G-16 B146; G-17 B57; G-18 B104; G-19 B196 (Pro de pago
+  inferido, todo lo observado es TRIAL); G-20 B47/B48.
+- G-23 JWT en modo dev (161 filas dev-status, divergencia deliberada
+  documentada; `STRICT_AUTH` existe 24/24; **pendiente de decisión**).
+- G-24 B264 WS `ws://127.0.0.1:4455` (`no_http`, sin evidencia).
+- G-25 deriva U01 (documentación).
+
+Replay strict, 5 divergencias: **0 gaps reales, 5 confirmadas/correctas**
+(H01 referencia desactualizada `8effdc3` — el vivo es `fc04fdd`; H05/H06 otro
+host hoy dado de baja; T04 endpoint Cloudflare `/cdn-cgi/trace`, fuera del
+backend; U01a referencia desactualizada — el vivo actual `dcee3111…` == clon).
+18 NO_COMPARABLE: 13 filas de hosts externos (H03, W07a–d, W02, W03a–b,
+W04a–b, W05, W06, C03) + 5 sin dato real (B264 ×2, H04, R03, T03).
+Dev 163 = 161 status (G-23) + 2 ya contadas (H01, U01a).
+
+Endpoints observados sin implementar (backend): **0**. Fuera del backend
+(listados, no cuentan): `externo_501` 14 (R03, C01–C04, C06, C07, U05, W02–W07;
+12 inferidos + W02/W03 observados, hosts de terceros), R01/R02 WSS realtime,
+C05 IPC.
+
+La lista debe encoger versión a versión; lo bloqueado por falta de
+cuenta/claves queda en la lista como bloqueado con su evidencia (no se borra
+ni se da por cerrado). No se da por terminado hasta 100% verificado en todo
+lo verificable sin su cuenta.
+
+## v47, en orden de impacto
+
+1. **Claves cuando lleguen:** rotación Clerk como archivo (guardar como
+   `.env.clerk` modo 600, re-verificar `GET /v1/instance` solo con lectura;
+   sigue pendiente rotar la secret key por haber pasado por el chat);
+   OpenAI/xAI → STT/realtime reales (G-06/G-07); canje real B271/B272 con
+   client secrets + redirect URIs propias registradas + `code` real
+   (G-08/G-09). Si nada llega antes de empaquetar, no bloquear: documentar
+   y dejar para v48. **Faltan solo OPENAI_API_KEY y XAI_API_KEY** (las 9
+   demás ya están en Railway desde 2026-12-07 01:31 CET).
+2. **Sesión cliente 3.5.4 contra el clon v46 (DUR=195):** vigilar gap mínimo
+   (17,539 s de v24a; v46: 19,426/18,615 s) y **device_id: ¿se mantiene
+   `987207e7…` 17ª/18ª pasada?** Vigilar si la 2ª absoluta (b) se mantiene en
+   la banda 25,34–30,00 s (v46: +26,037 s, a 0,697 s del borde inferior —
+   v45b +25,795 s, a 0,455 s del borde). Silencio ≥189 s: 23ª vez consecutiva si se establece en ambas pasadas.
+3. **Feed R2 + Clerk, 31ª ventana:** ¿sigue 3.5.4? ¿Hay 3.5.5? JWKS 32ª ventana
+   sin rotación; K01/K02 LM + PoP; K07 normalizar id efímero + timestamps;
+   **vigilar si `X-Clerk-Cell` vuelve** (ausente 9ª ventana consecutiva en
+   v46). Comparación clon 16/16.
+4. **`/health` en vivo:** release (¿sigue `fc04fdd`?) + uptime + tamaño, antes
+   de parchear nada.
+5. **Decisión pendiente G-23** (JWT en modo dev) y Frontend API de Kortex:
+   ¿el clon sirve la Frontend API de Kortex o sigue sirviendo el Clerk
+   capturado de Dexter? Sin decisión de javier, no cambiar el comportamiento.
+6. **Leftovers del directo (sin evidencia nueva, documentar):** B73 contenido
+   real no reproducible; B48 `expected_revision` distinto (¿409?); B146
+   ambigüedad id-vs-auth; B57 umbrales; B104 no acumula el thread; B196 cuerpo
+   de Pro de pago sigue inferido (todo lo observado es TRIAL). AutoBlur sigue
+   0 en 3 capturas (vía cuenta/backend; siguiente prueba sería Pro de pago +
+   horas compradas — decisión y gasto de javier). device_id sin verificar su
+   origen; voz audio/WSS no capturable vía proxy WinINET.
+7. **Limpieza:** deriva U01 preexistente (`inferido` en endpoints.json,
+   `observado` en endpoints-estado.json): documentar, no tocar sin evidencia.
+8. **Docker:** bloqueado en esta VM (dockerd arranca, `docker run` falla
+   setns). Documentado; no reintentarlo sin cambio de entorno.
+
+## Lecciones vigentes
+
+- **v46:** el `sed v45→v46` no tocó la `V` mayúscula de `V45-passthrough`
+  en los scripts de sesión — el directorio de logs de la (a) se renombró a
+  `V46-passthrough` antes del análisis y los scripts se corrigieron con
+  `sed -i 's/V45/V46/g'` antes de la (b). En v47, revisar la `V` mayúscula
+  al renombrar (o usar `sed -i 's/[Vv]45/[Vv]46/g'`… con cuidado: el
+  segundo término debe preservar la mayúscula; mejor dos `sed`).
+- **v46:** en v46 sí se repitió la sonda manual `GET /health` previa contra
+  el clon — el log del clon (a) tiene 1 línea más que v45a (19 vs 18).
+  La línea extra es esa sonda, no tráfico del cliente. Sin efecto en el
+  veredicto.
+- **v46 (sesión):** `eventos_telemetria` 0 en ambas DB es el comportamiento
+  correcto del clon v45 (G-12: envelopes sin DSN → 401 Sentry exacto, sin
+  almacenar), no una regresión (v44 tenía 1 porque corrió contra v43…
+  en v45/v46 el clon ya es v44/v45).
+- **v45:** en v45 no se repitió la sonda manual `GET /health` previa contra
+  el clon — el log del clon tiene 1 línea menos por pasada que v44 (18/27
+  vs 19/28). La línea extra de v44 era esa sonda, no tráfico del cliente.
+  Sin efecto en el veredicto; si se quiere el conteo exacto de v44, repetir
+  la sonda (no necesario).
+- **v45:** `analiza-sesion.py` ya fija `datetime(2026, 12, 7, …)` desde v44
+  — sin incidencia de fecha en v45 (los silencios salieron correctos al
+  primer análisis). Lección permanente: **actualizar la fecha hardcodeada
+  del analizador en cada versión (o derivarla de `fin.txt`); verificar
+  siempre el silencio a mano (fin.txt − último POST).**
+- **v44:** `analiza-sesion.py` fija la fecha de los timestamps del log del
+  clon en `datetime(2026, 12, 6, …)` (líneas 40 y 59) — la sesión v44 corre
+  el 2026-12-07, así que el primer análisis dio silencio [86604, 86605] s
+  (un día de más). Corregida la fecha a 2026-12-07 y re-analizadas ambas
+  pasadas. Lección: **actualizar la fecha hardcodeada del analizador en
+  cada versión (o derivarla de `fin.txt`); verificar siempre el silencio
+  a mano (fin.txt − último POST).**
+- **v43:** el parche falló tres veces antes de aplicar limpio: (1) ancla del
+  bloque MP3-crudo de test_71 — la línea del bytes literal lleva `\n` y el
+  ancla usaba el nombre ya renombrado (el renombre global se aplica antes
+  en la lista); (2) ancla del bloque de documentación de test_71 — el
+  comentario no existe en el fichero; (3) `real_body()` en replay.py —
+  `rec.get("endpoint")` no existe (el registro usa `"id"`) y `sha` se
+  referenciaba antes de asignarse (el primer replay post-parche dio 271/7/18
+  en vez de 273/5/18). Lecciones: verificar cada ancla con `count()` en
+  Python contra el texto ORIGINAL antes de fijarla; el orden de las
+  sustituciones importa (un ancla que depende de un renombre debe aplicarse
+  ANTES que él); no referenciar variables antes de asignarlas.
+- **v43 (tests):** el primer run post-parche dio 122/124 — test_72 sin
+  importar `clon_server` (NameError) y test_14 con T01/T02 en 401 (cuerpo
+  `{}` sin DSN). Corregir en el parche, no a mano: import local en test_72
+  y `{"dsn": "test"}` para T01/T02 en el barrido.
+- **v43 (sesión):** crear `logs/` en el montaje ANTES de arrancar el clon
+  (el `tee` de la pasada (a) falló porque `logs/` no existía; el log se
+  reconstruyó desde la salida de la sesión).
+- **v42:** el parche falló en P1e porque el ancla del detalle 502 termina en
+  `"})`, no en `")` — restaurado desde backups `.v41` y reaplicado limpio.
+  Verificar el final exacto del ancla antes de fijar `count=`.
+- **v41:** `grep -c` cuenta LÍNEAS, no ocurrencias. Antes de fijar un ancla,
+  verificar con `count()` en Python o con `grep -o`.
+- **v40:** `k07-efimero-vNN.md` vive en la RAÍZ de `dexter-clon/`, no en
+  `feed-clerk-vNN/` (el empaquetador lo espera en raíz). El ancla de cola del
+  párrafo de integración del INDICE comparte texto con la nota de
+  `informe-vNN.md` — distinguirla por el cierre `",` (INDICE) frente a `"),`
+  (nota FILES).
+- **v41 (verificación Clerk):** `urllib` agota el timeout (20 s) contra el
+  proxy al llamar a `api.clerk.com`. Usar `curl -K -` con la clave solo por
+  stdin del config, nunca en disco, argv ni salida.
+- **v39:** `span_replace` conserva el ancla de inicio — el bloque nuevo NO
+  debe re-incluirla.
+- Generador de parche: al sustituir texto viejo extraído por `span`, el texto
+  nuevo debe terminar exactamente igual que el viejo (con o sin `\n` final);
+  el ancla de fin debe ser un comentario único posterior, no una línea
+  `assertEqual` repetida. Verificar conteos de literales con `grep -c` antes
+  de fijar `count=`. Al añadir un id a un set `ESPECIAL_*`, verificar que
+  también esté en `ESPECIAL`. Al hacer `replace` sobre un gate-comment
+  acumulado, el argumento viejo es la línea NUEVA del parche anterior. Nunca
+  emitir rutas Windows con barras invertidas en un script generado.
+- **/tmp es un tmpfs de 512 MB: NUNCA extraer ni verificar ahí.** Todo bajo
+  `~/workspace/dexter-clon/`. Verificar ZIPs con `zipfile` en memoria.
+- Todo en PRIMER PLANO de `muse.exec` (nunca `setsid nohup … &`); servidores
+  locales con PID guardado, SE PARAN al final, puertos libres confirmados.
+  **Parar procesos por PID exacto, nunca `pkill -f`.** Nunca
+  `| tee log | head -5` en el pipe del clon (lo rompe, rc=52 — v29); long waits
+  con `exec` + `sleep`, no `process.poll` largo.
+- `informe-vNN.md` debe estar COMPLETO (sin placeholders) ANTES de empaquetar
+  (lección v37). `ENTRADA-vN+1.md` debe quedar DENTRO del ZIP (lección v40).
+- LEGIONS + heartbeat pausados desde 2026-12-06 00:22 CET por orden de javier
+  (100% Dexter); no es cancelación, reactivar solo cuando él lo diga.
+- Railway EN VIVO desde 2026-12-07 01:22 CET (kortex-backend, release
+  `fc04fdd`); cada push a main redespliega. Faltan solo OPENAI_API_KEY y
+  XAI_API_KEY. Nada se entrega a javier directamente.
