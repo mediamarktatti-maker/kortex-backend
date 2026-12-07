@@ -1,10 +1,10 @@
 # RESULTADOS.md — tests del clon Dexter v3
 
-Fecha: 2026-12-06 23:55:36 UTC
+Fecha: 2026-12-07 21:09:56 UTC
 Comando: `python3 tests/run_tests.py  (equivale a: python3 -m unittest discover -s tests -v + realtime + auth)`
 Servidor: `server.py` real en puerto efimero, BD temporal (se borra al final).
 
-**Resultado: 121/121 PASS, 0 FAIL**
+**Resultado: 133/133 PASS, 0 FAIL**
 
 ## Resumen por test
 
@@ -75,7 +75,19 @@ Servidor: `server.py` real en puerto efimero, BD temporal (se borra al final).
 - test_66_captura_pro_cuerpos_reales_y_puerta_auth (test_server.ClonTest.test_66_captura_pro_cuerpos_reales_y_puerta_auth) ... ok
 - test_67_silencio_189_dur195_v38_y_k07_y_x_clerk_cell_y_release_y_directo (test_server.ClonTest.test_67_silencio_189_dur195_v38_y_k07_y_x_clerk_cell_y_release_y_directo) ... ok
 - test_68_directo_y_mi_uso_cuerpos_reales (test_server.ClonTest.test_68_directo_y_mi_uso_cuerpos_reales) ... ok
-- test_69_callbacks_oauth_documentados_sin_implementar (test_server.ClonTest.test_69_callbacks_oauth_documentados_sin_implementar) ... ok
+- test_69_callbacks_oauth_implementados_501_sin_clave (test_server.ClonTest.test_69_callbacks_oauth_implementados_501_sin_clave) ... ok
+- test_70_kortex_cableado_y_clerk_completo_v41 (test_server.ClonTest.test_70_kortex_cableado_y_clerk_completo_v41) ... ok
+- test_71_tts_inworld_stream_a_audio_v43 (test_server.ClonTest.test_71_tts_inworld_stream_a_audio_v43) ... ok
+- test_72_audio_content_type_v43 (test_server.ClonTest.test_72_audio_content_type_v43) ... ok
+- test_73_voz_501_menciona_puter_sin_claves (test_server.ClonTest.test_73_voz_501_menciona_puter_sin_claves) ... ok
+- test_74_puter_bridge_stt_y_vision_con_mock (test_server.ClonTest.test_74_puter_bridge_stt_y_vision_con_mock) ... ok
+- test_75_puter_en_info_sin_claves (test_server.ClonTest.test_75_puter_en_info_sin_claves) ... ok
+- test_76_realtime_sin_puente_puter_con_token (test_server.ClonTest.test_76_realtime_sin_puente_puter_con_token) ... ok
+- test_77_realtime_b109_sin_token_puter (test_server.ClonTest.test_77_realtime_b109_sin_token_puter) ... ok
+- test_78_openai_sin_creditos_429_via_clon (test_server.ClonTest.test_78_openai_sin_creditos_429_via_clon) ... ok
+- test_79_xai_sin_creditos_403_via_clon (test_server.ClonTest.test_79_xai_sin_creditos_403_via_clon) ... ok
+- test_80_oauth_discord_start_url_real_y_state (test_server.ClonTest.test_80_oauth_discord_start_url_real_y_state) ... ok
+- test_81_oauth_twitch_login_url_real_y_state (test_server.ClonTest.test_81_oauth_twitch_login_url_real_y_state) ... ok
 - test_float32_a_pcm16_b64_port_w3 (test_realtime.TestConstructoresPuros.test_float32_a_pcm16_b64_port_w3) ... ok
 - test_key_status_solo_booleanos (test_realtime.TestConstructoresPuros.test_key_status_solo_booleanos) ... ok
 - test_ndjson_audio_content (test_realtime.TestConstructoresPuros.test_ndjson_audio_content) ... ok
@@ -131,14 +143,14 @@ Servidor: `server.py` real en puerto efimero, BD temporal (se borra al final).
 
 ## Checks de endpoints (dentro de test_14)
 
-- 282/282 requests a endpoints locales (283 locales - 1 SSE, probado en test_17): ninguno cae en el catch-all NestJS ni devuelve 405 inesperado.
+- 284/284 requests a endpoints locales (285 locales - 1 SSE, probado en test_17): ninguno cae en el catch-all NestJS ni devuelve 405 inesperado.
 - 308/308 endpoints presentes en el router (`/__clon/router`, test_13).
 - v3 nuevo: sobre OTA firmado en `/updater/renderer/manifest.json` (65.621 B, sha256 8015aa08..., test_33); ui-updates `stored` = nº de eventos (test_32); B97 voice-turn 501 sin clave (test_34); STRICT_AUTH con 401 exactos (test_35, servidor aparte con STRICT_AUTH=1).
 - Suites aparte: realtime 28 tests (mocks locales, sin claves ni red externa) + STRICT_AUTH 24 tests (JWT RS256 con claves de prueba).
 
 ## Limites de estas pruebas
 
-- Verifican el **clon**, no el backend real: 143/308 respuestas son RECONSTRUIDAS (estado inferido en endpoints-estado.json v39); 165/308 tienen base observada (matriz 200/400/404/500 con cuerpos exactos, access/status 48 B, ui-updates 22 B, templates 204, /health con release fc04fdd). Los valores de respuesta de los endpoints no observados en servidor son RECONSTRUIDOS y van marcados asi.
+- Verifican el **clon**, no el backend real: 143/308 respuestas son RECONSTRUIDAS (estado inferido en endpoints-estado.json v89); 165/308 tienen base observada (matriz 200/400/404/500 con cuerpos exactos, access/status 48 B, ui-updates 22 B, templates 204, /health con release fc04fdd). Los valores de respuesta de los endpoints no observados en servidor son RECONSTRUIDOS y van marcados asi.
 - Sin claves de OpenAI/Inworld/xAI ni cuenta Clerk: los endpoints de voz responden 501 `sin_clave_configurada` (test_21, test_34) y ONNX 501 sin onnxruntime en el python del sistema (test_22); el venv forense con onnxruntime se verifica aparte (test_23).
 - El SSE es un stream finito de demostracion (connected/heartbeat/ejemplo/fin).
 
@@ -159,7 +171,7 @@ test_11_health_dos_veces_72b_uptime_no_decrece (test_server.ClonTest.test_11_hea
 test_12_access_status_cabeceras_observadas (test_server.ClonTest.test_12_access_status_cabeceras_observadas) ... ok
 test_13_router_308 (test_server.ClonTest.test_13_router_308) ... ok
 test_14_todos_los_endpoints_locales_responden (test_server.ClonTest.test_14_todos_los_endpoints_locales_responden)
-Un request por cada endpoint local (283): ninguno debe caer ... ok
+Un request por cada endpoint local (285): ninguno debe caer ... ok
 test_15_endpoints_no_locales_documentados (test_server.ClonTest.test_15_endpoints_no_locales_documentados) ... ok
 test_16_persistencia_con_reinicio (test_server.ClonTest.test_16_persistencia_con_reinicio) ... ok
 test_17_sse_con_ticket (test_server.ClonTest.test_17_sse_con_ticket) ... ok
@@ -214,7 +226,19 @@ test_65_silencio_189_dur195_v37_y_device_id_se_mantiene_y_k07_y_captura_pro (tes
 test_66_captura_pro_cuerpos_reales_y_puerta_auth (test_server.ClonTest.test_66_captura_pro_cuerpos_reales_y_puerta_auth) ... ok
 test_67_silencio_189_dur195_v38_y_k07_y_x_clerk_cell_y_release_y_directo (test_server.ClonTest.test_67_silencio_189_dur195_v38_y_k07_y_x_clerk_cell_y_release_y_directo) ... ok
 test_68_directo_y_mi_uso_cuerpos_reales (test_server.ClonTest.test_68_directo_y_mi_uso_cuerpos_reales) ... ok
-test_69_callbacks_oauth_documentados_sin_implementar (test_server.ClonTest.test_69_callbacks_oauth_documentados_sin_implementar) ... ok
+test_69_callbacks_oauth_implementados_501_sin_clave (test_server.ClonTest.test_69_callbacks_oauth_implementados_501_sin_clave) ... ok
+test_70_kortex_cableado_y_clerk_completo_v41 (test_server.ClonTest.test_70_kortex_cableado_y_clerk_completo_v41) ... ok
+test_71_tts_inworld_stream_a_audio_v43 (test_server.ClonTest.test_71_tts_inworld_stream_a_audio_v43) ... ok
+test_72_audio_content_type_v43 (test_server.ClonTest.test_72_audio_content_type_v43) ... ok
+test_73_voz_501_menciona_puter_sin_claves (test_server.ClonTest.test_73_voz_501_menciona_puter_sin_claves) ... ok
+test_74_puter_bridge_stt_y_vision_con_mock (test_server.ClonTest.test_74_puter_bridge_stt_y_vision_con_mock) ... ok
+test_75_puter_en_info_sin_claves (test_server.ClonTest.test_75_puter_en_info_sin_claves) ... ok
+test_76_realtime_sin_puente_puter_con_token (test_server.ClonTest.test_76_realtime_sin_puente_puter_con_token) ... ok
+test_77_realtime_b109_sin_token_puter (test_server.ClonTest.test_77_realtime_b109_sin_token_puter) ... ok
+test_78_openai_sin_creditos_429_via_clon (test_server.ClonTest.test_78_openai_sin_creditos_429_via_clon) ... ok
+test_79_xai_sin_creditos_403_via_clon (test_server.ClonTest.test_79_xai_sin_creditos_403_via_clon) ... ok
+test_80_oauth_discord_start_url_real_y_state (test_server.ClonTest.test_80_oauth_discord_start_url_real_y_state) ... ok
+test_81_oauth_twitch_login_url_real_y_state (test_server.ClonTest.test_81_oauth_twitch_login_url_real_y_state) ... ok
 test_float32_a_pcm16_b64_port_w3 (test_realtime.TestConstructoresPuros.test_float32_a_pcm16_b64_port_w3) ... ok
 test_key_status_solo_booleanos (test_realtime.TestConstructoresPuros.test_key_status_solo_booleanos) ... ok
 test_ndjson_audio_content (test_realtime.TestConstructoresPuros.test_ndjson_audio_content) ... ok
@@ -269,7 +293,7 @@ test_token_expirado (test_auth_strict.TestVerificarJwt.test_token_expirado) ... 
 test_token_valido (test_auth_strict.TestVerificarJwt.test_token_valido) ... ok
 
 ----------------------------------------------------------------------
-Ran 121 tests in 97.783s
+Ran 133 tests in 108.997s
 
 OK
 ```

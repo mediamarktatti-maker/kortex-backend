@@ -67,7 +67,7 @@ def main() -> int:
         "",
         "## Checks de endpoints (dentro de test_14)",
         "",
-        "- 282/282 requests a endpoints locales (283 locales - 1 SSE, probado en test_17): "
+        "- 284/284 requests a endpoints locales (285 locales - 1 SSE, probado en test_17): "
         "ninguno cae en el catch-all NestJS ni devuelve 405 inesperado.",
         "- 308/308 endpoints presentes en el router (`/__clon/router`, test_13).",
         "- v3 nuevo: sobre OTA firmado en `/updater/renderer/manifest.json` "
@@ -80,7 +80,7 @@ def main() -> int:
         "## Limites de estas pruebas",
         "",
         "- Verifican el **clon**, no el backend real: 143/308 respuestas son "
-        "RECONSTRUIDAS (estado inferido en endpoints-estado.json v39); 165/308 tienen "
+        "RECONSTRUIDAS (estado inferido en endpoints-estado.json v89); 165/308 tienen "
         "base observada (matriz 200/400/404/500 con cuerpos exactos, access/status "
         "48 B, ui-updates 22 B, templates 204, /health con release fc04fdd). Los "
         "valores de respuesta de los endpoints no observados "

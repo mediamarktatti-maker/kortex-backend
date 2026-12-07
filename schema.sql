@@ -669,6 +669,11 @@ CREATE TABLE IF NOT EXISTS dev_tokens (
     token_sha256 TEXT PRIMARY KEY,
     creado_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+CREATE TABLE IF NOT EXISTS oauth_state (
+    state TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    creado_at REAL NOT NULL
+);
 
 -- Planes verificados en la web (dexter-web): Free $0, Standard $24, Pro $54, MAX $180/mes;
 -- anual -20% ($19/$43/$144); trial 3 dias.
@@ -677,4 +682,4 @@ INSERT OR IGNORE INTO planes_billing (plan, precio_mensual_usd, precio_anual_men
 INSERT OR IGNORE INTO planes_billing (plan, precio_mensual_usd, precio_anual_mensual_usd, trial_dias) VALUES ('pro', 54, 43, 3);
 INSERT OR IGNORE INTO planes_billing (plan, precio_mensual_usd, precio_anual_mensual_usd, trial_dias) VALUES ('max', 180, 144, 3);
 
--- TOTAL: 39 tablas de entidades + 6 tablas del clon; 308 columnas tipadas.
+-- TOTAL: 39 tablas de entidades + 7 tablas del clon; 308 columnas tipadas.

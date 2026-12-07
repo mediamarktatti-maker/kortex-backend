@@ -82,7 +82,7 @@ import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "dexter-clon-backend-v39"
+VERSION = "dexter-clon-backend-v89"
 START = time.time()
 ROOT = Path(__file__).resolve().parent
 
@@ -358,6 +358,17 @@ assert hashlib.sha256(R2_404_HTML_BYTES).hexdigest() == \
     "62c1c0b235e26952857139537b65f8272026cd1c385c1bf6dba20481ee8a6619", \
     "r2-404.html: sha256 no coincide con el cuerpo observado (U01b)"
 
+# ---- cuerpo 401 exacto del ingest Sentry (T01/T02) --------------------
+# OBSERVADO (sin-sondeo-v18, T02-sentry.curl-body): sin DSN valido el
+# ingest responde 401 con este cuerpo (99 B, sha256 e4ac73bd...).
+# Con DSN valido responde 200 "{}" (trafico v3, flows.json idx 50).
+SENTRY_401_BODY = b'{"detail":"bad envelope authentication header","causes":["missing field `dsn` at line 1 column 2"]}'
+assert len(SENTRY_401_BODY) == 99, \
+    f"SENTRY_401_BODY debe medir 99 B, mide {len(SENTRY_401_BODY)}"
+assert hashlib.sha256(SENTRY_401_BODY).hexdigest() == \
+    "e4ac73bd4ec52def42cbf3b6bf6b36fe61436c9e99fa698325cc12f80058c66b", \
+    "SENTRY_401_BODY: sha256 no coincide con el cuerpo observado (T02)"
+
 # ---- reglas de validacion OBSERVADAS (60 endpoints con 400) -----------
 # Extraidas de los .curl-body del sondeo por tools/extraer-validacion.py.
 VALIDACION = _load_json(ROOT / "datos" / "validacion-observada.json")["endpoints"]
@@ -599,7 +610,7 @@ def _local_path(ep: dict) -> str | None:
     if ESTADO.get(eid) == "sin_implementar":
         # v19 (AutoBlur B265-B268) + v20 (B269 billing/blur-hours) + v21 (nota B178, sin cambio)
         # + v22 (cierre barrido, sin cambio) + v23 (cierre barrido 2a parte, sin cambio)
-        # + v24 (criterios de sesión, sin cambio) + v25 (silencio >=189 s con DUR=195 + LM K01/K02, sin cambio) + v26 (silencio >=189 s 2a vez consecutiva + K07 efimero, sin cambio) + v27 (silencio >=189 s 3a vez consecutiva + K07 efimero + LM K01 retrocede, sin cambio) + v28 (silencio >=189 s 4a vez consecutiva + K07 efimero + LM K01 11:48:28 ATL, sin cambio) + v29 (silencio >=189 s 5a vez consecutiva + K07 efimero + LM K01/K02 nuevas generaciones, sin cambio) + v30 (silencio >=189 s 6a vez consecutiva + K07 efimero + LM K01/K02 nuevas generaciones + device_id cambia a 6ef83b0d tras reinicio del servicio, sin cambio) + v31 (silencio >=189 s 7a vez consecutiva + K07 efimero + LM K01 quinta generacion distinta en cinco ventanas + device_id se mantiene en 6ef83b0d 5a pasada consecutiva + primer intento (a) con feed .../updater repetido, sin cambio) + v32 (silencio >=189 s 8a vez consecutiva + K07 efimero + LM K01 retrocede a sexta generacion distinta + K02 nueva generacion + device_id se mantiene en 6ef83b0d 6a/7a pasada consecutiva + leccion v31 aplicada sin incidencia, sin cambio) + v33 (silencio >=189 s 9a vez consecutiva + K07 efimero + LM K01 retrocede a septima generacion distinta + K02 nueva generacion + device_id se mantiene en 6ef83b0d 8a/9a pasada consecutiva + release /health fc04fdd + puerta y 404 NestJS en /widgets/health, con cambio) + v34 (silencio >=189 s 10a vez consecutiva + K07 efimero + LM K01 vuelve a la generacion de v31 + K02 nueva generacion + device_id se mantiene en 6ef83b0d 10a/11a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + redaccion Authorization: en el script de feed, sin cambio) + v35 (silencio >=189 s 11a vez consecutiva + K07 efimero + LM K01 misma generacion que v31 + K02 nueva generacion + device_id CAMBIA a 27af5841 en ambas pasadas + release /health sigue fc04fdd verificado en vivo + captura mitmproxy grabando en su PC, sin cambio) + v36 (silencio >=189 s 12a vez consecutiva + K07 efimero + LM K01 nueva generacion ATL 11:48:28 + K02 nueva generacion DFW + cabecera nueva X-Clerk-Cell cell_01 en 5 respuestas Clerk + device_id se mantiene en 27af5841 3a/4a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm Pro sigue sin llegar, sin cambio) + v37 (silencio >=189 s 13a vez consecutiva + K07 efimero + LM K01 nueva generacion ORD 14:31:04 + K02 misma LM LAX HIT + X-Clerk-Cell cell_01 se mantiene en 5 respuestas Clerk + device_id se mantiene en 27af5841 5a/6a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm Pro LLEGO (captura autenticada, ~30 endpoints a real_local con cuerpos reales), con cambio) + v38 (silencio >=189 s 14a vez consecutiva + K07 efimero + LM K01 nueva generacion LAX 18:39:38 + K02 nueva generacion SJC EXPIRED + X-Clerk-Cell cell_01 DESAPARECE de las 5 respuestas Clerk + device_id se mantiene en 27af5841 7a/8a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm del DIRECTO LLEGO (1.648 flujos, router 305->306 con B270 + 19 endpoints a real_local con cuerpos reales) + mi-uso (B198 409 + B165 revisiones), con cambio) + v39 (silencio >=189 s 15a vez consecutiva + K07 efimero + LM K01 retrocede a 16:25:11 DEN + K02 nueva generacion MIA HIT + X-Clerk-Cell sigue AUSENTE 2a ventana + device_id CAMBIA a 987207e7 en ambas pasadas + release /health sigue fc04fdd verificado en vivo + callbacks OAuth Discord/Twitch B271/B272 documentados sin_implementar, con cambio):
+        # + v24 (criterios de sesión, sin cambio) + v25 (silencio >=189 s con DUR=195 + LM K01/K02, sin cambio) + v26 (silencio >=189 s 2a vez consecutiva + K07 efimero, sin cambio) + v27 (silencio >=189 s 3a vez consecutiva + K07 efimero + LM K01 retrocede, sin cambio) + v28 (silencio >=189 s 4a vez consecutiva + K07 efimero + LM K01 11:48:28 ATL, sin cambio) + v29 (silencio >=189 s 5a vez consecutiva + K07 efimero + LM K01/K02 nuevas generaciones, sin cambio) + v30 (silencio >=189 s 6a vez consecutiva + K07 efimero + LM K01/K02 nuevas generaciones + device_id cambia a 6ef83b0d tras reinicio del servicio, sin cambio) + v31 (silencio >=189 s 7a vez consecutiva + K07 efimero + LM K01 quinta generacion distinta en cinco ventanas + device_id se mantiene en 6ef83b0d 5a pasada consecutiva + primer intento (a) con feed .../updater repetido, sin cambio) + v32 (silencio >=189 s 8a vez consecutiva + K07 efimero + LM K01 retrocede a sexta generacion distinta + K02 nueva generacion + device_id se mantiene en 6ef83b0d 6a/7a pasada consecutiva + leccion v31 aplicada sin incidencia, sin cambio) + v33 (silencio >=189 s 9a vez consecutiva + K07 efimero + LM K01 retrocede a septima generacion distinta + K02 nueva generacion + device_id se mantiene en 6ef83b0d 8a/9a pasada consecutiva + release /health fc04fdd + puerta y 404 NestJS en /widgets/health, con cambio) + v34 (silencio >=189 s 10a vez consecutiva + K07 efimero + LM K01 vuelve a la generacion de v31 + K02 nueva generacion + device_id se mantiene en 6ef83b0d 10a/11a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + redaccion Authorization: en el script de feed, sin cambio) + v35 (silencio >=189 s 11a vez consecutiva + K07 efimero + LM K01 misma generacion que v31 + K02 nueva generacion + device_id CAMBIA a 27af5841 en ambas pasadas + release /health sigue fc04fdd verificado en vivo + captura mitmproxy grabando en su PC, sin cambio) + v36 (silencio >=189 s 12a vez consecutiva + K07 efimero + LM K01 nueva generacion ATL 11:48:28 + K02 nueva generacion DFW + cabecera nueva X-Clerk-Cell cell_01 en 5 respuestas Clerk + device_id se mantiene en 27af5841 3a/4a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm Pro sigue sin llegar, sin cambio) + v37 (silencio >=189 s 13a vez consecutiva + K07 efimero + LM K01 nueva generacion ORD 14:31:04 + K02 misma LM LAX HIT + X-Clerk-Cell cell_01 se mantiene en 5 respuestas Clerk + device_id se mantiene en 27af5841 5a/6a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm Pro LLEGO (captura autenticada, ~30 endpoints a real_local con cuerpos reales), con cambio) + v38 (silencio >=189 s 14a vez consecutiva + K07 efimero + LM K01 nueva generacion LAX 18:39:38 + K02 nueva generacion SJC EXPIRED + X-Clerk-Cell cell_01 DESAPARECE de las 5 respuestas Clerk + device_id se mantiene en 27af5841 7a/8a pasada consecutiva + release /health sigue fc04fdd verificado en vivo + .mitm del DIRECTO LLEGO (1.648 flujos, router 305->306 con B270 + 19 endpoints a real_local con cuerpos reales) + mi-uso (B198 409 + B165 revisiones), con cambio) + v39 (silencio >=189 s 15a vez consecutiva + K07 efimero + LM K01 retrocede a 16:25:11 DEN + K02 nueva generacion MIA HIT + X-Clerk-Cell sigue AUSENTE 2a ventana + device_id CAMBIA a 987207e7 en ambas pasadas + release /health sigue fc04fdd verificado en vivo + callbacks OAuth Discord/Twitch B271/B272 documentados sin_implementar, con cambio) + v40 (silencio >=189 s 16a vez consecutiva + K07 efimero + LM K01 retrocede a 13:47:07 SJC + K02 nueva generacion LAX EXPIRED + X-Clerk-Cell sigue AUSENTE 3a ventana + device_id se mantiene en 987207e7 3a/4a pasada consecutiva + 2a absoluta (b) vuelve a la banda + release /health sigue fc04fdd verificado en vivo, sin cambio) + v41 (silencio >=189 s 17a vez consecutiva + K07 efimero + LM K01 retrocede a 11:48:28 ATL + K02 nueva generacion SJC HIT + X-Clerk-Cell sigue AUSENTE 4a ventana + device_id se mantiene en 987207e7 5a/6a pasada consecutiva + 2a absoluta (b) en banda + release /health sigue fc04fdd verificado en vivo + Clerk completo (secret key verificada en vivo, Backend API 200) + callbacks OAuth B271/B272 implementados con canje real tras clave + cableado Kortex (Telegram/Discord/Twitch/Kick/Inworld), con cambio) + v42 (silencio >=189 s 18a vez consecutiva + K07 efimero + LM K01 avanza a 16:05:06 DFW + K02 nueva generacion EWR EXPIRED + X-Clerk-Cell sigue AUSENTE 5a ventana + device_id se mantiene en 987207e7 7a/8a pasada consecutiva + 2a absoluta (b) en banda + release /health sigue fc04fdd verificado en vivo + TTS Inworld real verificado en vivo (Bearer + voice:stream, voz Mark, inworld-tts-1.5-mini) + _local_tts decodifica JSON-lines con audioContent base64 a MP3 real (FF FB) + requisito permanente BACKEND 100% IDENTICO con § GAPS A CERO, con cambio) + v43 (B91/B91a: el vivo devuelve 401 37 B INVALID_TICKET en 4/4 formas — el 0 B del sondeo era artefacto, el clon ya era correcto + correccion del replay; T01: 401 Sentry exacto 99 B sin DSN + exencion de la puerta X-API-Key; /prod/latest-linux.yml sirve el cuerpo R2 404 (27.150 B, sha 62c1c0b2...); _local_tts envia audioConfig LINEAR16/48000 como el cliente real (aoe) y etiqueta por magic bytes — G-22 cerrado: el formato depende de audioConfig, no de la voz (Mark sin audioConfig MP3, Mark/Omar con audioConfig WAV); silencio ≥189 s 19a vez consecutiva + device_id se mantiene en 987207e7 9a/10a pasada consecutiva + 2a absoluta (b) +25,562 s en banda + release /health sigue fc04fdd verificado en vivo, con cambio) + v44 (sesión 3.5.4 vs v43, DUR=195: gaps 18,800/18,532 s, silencio ≥189 s 20a vez consecutiva, device_id se mantiene en 987207e7 11a/12a pasada consecutiva, 2a absoluta (b) +27,278 s en banda; feed + Clerk 28a ventana: 3.5.4, JWKS 29a ventana sin rotación, X-Clerk-Cell ausente 7a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v45 (sesión 3.5.4 vs v44, DUR=195: gaps 18,539/18,966 s, silencio ≥189 s 21a vez consecutiva, device_id se mantiene en 987207e7 13a/14a pasada consecutiva, 2a absoluta (b) +25,795 s en banda (a 0,455 s del borde inferior); feed + Clerk 29a ventana: 3.5.4, JWKS 30a ventana sin rotación, X-Clerk-Cell ausente 8a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v46 (sesión 3.5.4 vs v45, DUR=195: gaps 19,426/18,615 s, silencio ≥189 s 22a vez consecutiva, device_id se mantiene en 987207e7 15a/16a pasada consecutiva, 2a absoluta (b) +26,037 s en banda (a 0,697 s del borde inferior; v45b +25,795 s); feed + Clerk 30a ventana: 3.5.4, JWKS 31a ventana sin rotación, X-Clerk-Cell ausente 9a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v47 (sesión 3.5.4 vs v46, DUR=195: gaps 18,841/18,625 s, silencio ≥189 s 23a vez consecutiva, device_id se mantiene en 987207e7 17a/18a pasada consecutiva, 2a absoluta (b) +25,499 s en banda (a 0,159 s del borde inferior; v46b +26,037 s); feed + Clerk 31a ventana: 3.5.4, JWKS 32a ventana sin rotación, X-Clerk-Cell ausente 10a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v48 (sesión 3.5.4 vs v47, DUR=195: gaps 18,764/18,912 s, silencio ≥189 s 24a vez consecutiva, device_id se mantiene en 987207e7 19a/20a pasada consecutiva, 2a absoluta (b) +25,390 s en banda (a 0,050 s del borde inferior; v47b +25,499 s); feed + Clerk 32a ventana: 3.5.4, JWKS 33a ventana sin rotación, X-Clerk-Cell ausente 11a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v49 (sesión 3.5.4 vs v48, DUR=195: gaps 18,808/18,951 s, silencio ≥189 s 25a vez consecutiva, device_id se mantiene en 987207e7 21a/22a pasada consecutiva, 2a absoluta (b) +25,469 s en banda (a 0,129 s del borde inferior; v48b +25,390 s); feed + Clerk 33a ventana: 3.5.4, JWKS 34a ventana sin rotación, X-Clerk-Cell ausente 12a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v50 (sesión 3.5.4 vs v49, DUR=195: gaps 18,750/18,724 s, silencio ≥189 s 26a vez consecutiva, device_id se mantiene en 987207e7 23a/24a pasada consecutiva, 2a absoluta (b) +27,543 s en banda (a 2,203 s del borde inferior; v49b +25,469 s); feed + Clerk 34a ventana: 3.5.4, JWKS 35a ventana sin rotación, X-Clerk-Cell ausente 13a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v51 (sesión 3.5.4 vs v50, DUR=195: gaps 18,860/18,881 s, silencio ≥189 s 27a vez consecutiva, device_id se mantiene en 987207e7 25a/26a pasada consecutiva, 2a absoluta (b) +26,037 s en banda (a 0,697 s del borde inferior; v50b +27,543 s); feed + Clerk 35a ventana: 3.5.4, JWKS 36a ventana sin rotación, X-Clerk-Cell ausente 14a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v52 (sesión 3.5.4 vs v51, DUR=195: gaps 18,974/18,795 s, silencio ≥189 s 28a vez consecutiva, device_id se mantiene en 987207e7 27a/28a pasada consecutiva, 2a absoluta (b) +24,903 s POR DEBAJO de la banda por 0,437 s (2a vez tras v39b); feed + Clerk 36a ventana: 3.5.4, JWKS 37a ventana sin rotación, X-Clerk-Cell ausente 15a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v53 (sesión 3.5.4 vs v52, DUR=195: gaps 18,588/18,830 s, silencio ≥189 s 29a vez consecutiva, device_id se mantiene en 987207e7 29a/30a pasada consecutiva, 2a absoluta (b) +25,740 s en banda (a 0,400 s del borde inferior; v52b +24,903 s por debajo); feed + Clerk 37a ventana: 3.5.4, JWKS 38a ventana sin rotación, X-Clerk-Cell ausente 16a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v54 (sesión 3.5.4 vs v53, DUR=195: gaps 19,105/18,734 s, silencio ≥189 s 30a vez consecutiva, device_id se mantiene en 987207e7 31a/32a pasada consecutiva, 2a absoluta (b) +25,908 s en banda (a 0,568 s del borde inferior; v53b +25,740 s); feed + Clerk 38a ventana: 3.5.4, JWKS 39a ventana sin rotación, X-Clerk-Cell ausente 17a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v55 (sesión 3.5.4 vs v54, DUR=195: gaps 17,598/19,065 s, silencio ≥189 s 31a vez consecutiva, device_id CAMBIA a 5ed50dbd 1a/2a pasada (causa VERIFICADA: reinicio VM 04:10:11 UTC regeneró /etc/machine-id; derivación exacta pendiente), 2a absoluta (b) +25,360 s en banda (a 0,020 s del borde inferior; v54b +25,908 s); (a) +32,644 s por encima de la banda por 1a vez; feed + Clerk 39a ventana: 3.5.4, JWKS 40a ventana sin rotación, X-Clerk-Cell ausente 18a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v56 (sesión 3.5.4 vs v55, DUR=195: gaps 19,025/18,967 s, silencio ≥189 s 32a vez consecutiva, device_id SE MANTIENE en 5ed50dbd 3a/4a pasada (causa del cambio VERIFICADA en v55; derivación exacta pendiente), 2a absoluta (a) +26,865 s VUELVE A LA BANDA (v55a +32,644 s por encima); (b) +26,266 s en banda (a 0,926 s del borde inferior; v55b +25,360 s); feed + Clerk 40a ventana: 3.5.4, JWKS 41a ventana sin rotación, X-Clerk-Cell ausente 19a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v57 (sesión 3.5.4 vs v56, DUR=195: gaps 18,817/18,916 s, silencio ≥189 s 33a vez consecutiva, device_id SE MANTIENE en 5ed50dbd 5a/6a pasada (causa del cambio VERIFICADA en v55; derivación exacta pendiente), 2a absoluta (a) +25,417 s en banda (a 0,077 s del borde inferior, valor (a) más ajustado de la serie; v56a +26,865 s); (b) +25,896 s en banda (a 0,556 s del borde inferior; v56b +26,266 s); feed + Clerk 41a ventana: 3.5.4, JWKS 42a ventana sin rotación, X-Clerk-Cell ausente 20a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v58 (sesión 3.5.4 vs v57, DUR=195: gaps 18,544/18,983 s, silencio ≥189 s 34a vez consecutiva, device_id SE MANTIENE en 5ed50dbd 7a/8a pasada (causa del cambio VERIFICADA en v55; derivación exacta pendiente), 2a absoluta (a) +26,424 s en banda (a 1,084 s del borde inferior; v57a +25,417 s); (b) +25,646 s en banda (a 0,306 s del borde inferior; v57b +25,896 s); feed + Clerk 42a ventana: 3.5.4, JWKS 43a ventana sin rotación, X-Clerk-Cell ausente 21a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v59 (sesión 3.5.4 vs v58, DUR=195: gaps 18,578/18,782 s, silencio ≥189 s 35a vez consecutiva, device_id SE MANTIENE en 5ed50dbd 9a/10a pasada (causa del cambio VERIFICADA en v55; derivación exacta pendiente), 2a absoluta (a) +25,998 s en banda (a 0,658 s del borde inferior; v58a +26,424 s); (b) +26,312 s en banda (a 0,972 s del borde inferior; v58b +25,646 s); feed + Clerk 43a ventana: 3.5.4, JWKS 44a ventana sin rotación, X-Clerk-Cell ausente 22a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v60 (sesión 3.5.4 vs v59, DUR=195: gaps 18,635/18,905 s, silencio ≥189 s 36a vez consecutiva, device_id SE MANTIENE en 5ed50dbd 11a/12a pasada (causa del cambio VERIFICADA en v55; derivación exacta pendiente), 2a absoluta (a) +27,663 s en banda (a 2,323 s del borde inferior; v59a +25,998 s); (b) +26,133 s en banda (a 0,793 s del borde inferior; v59b +26,312 s); feed + Clerk 44a ventana: 3.5.4, JWKS 45a ventana sin rotación, X-Clerk-Cell ausente 23a vez, K07 normalizado byte-idéntico; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v61 (sesión 3.5.4 vs v60, DUR=195: gaps 18,665/18,847 s, silencio ≥189 s 37a vez consecutiva, device_id CAMBIA a b95bed3a 1a/2a pasada (reinicio VM 05:51 UTC, /etc/machine-id regenerado; derivación exacta pendiente), 2a absoluta (a) +29,326 s en banda (a 0,674 s del borde SUPERIOR; v60a +27,663 s); (b) +25,800 s en banda (a 0,460 s del borde inferior; v60b +26,133 s); feed + Clerk 45a ventana: 3.5.4, JWKS 46a ventana sin rotación, X-Clerk-Cell ausente 24a vez, K07 normalizado byte-idéntico, K03 23 líneas (reordenamiento revertido); replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v62 (sesión 3.5.4 vs v61, DUR=195: gaps 18,747/18,556 s, silencio ≥189 s 38a vez consecutiva, device_id SE MANTIENE en b95bed3a 3a/4a pasada (sin reinicio nuevo en v62; derivación exacta pendiente), 2a absoluta (a) +27,094 s en banda (a 1,754 s del borde inferior; v61a +29,326 s); (b) +26,426 s en banda (a 1,086 s del borde inferior; v61b +25,800 s); feed + Clerk 46a ventana: 3.5.4, JWKS 47a ventana sin rotación, X-Clerk-Cell ausente 25a vez, K07 normalizado byte-idéntico, K01 sin Age (33 líneas), K03 23 líneas; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v63 (sesión 3.5.4 vs v62, DUR=195: gaps 18,925/18,986 s, silencio ≥189 s 39a vez consecutiva, device_id SE MANTIENE en b95bed3a 5a/6a pasada (sin reinicio nuevo en v63; derivación exacta pendiente), 2a absoluta (a) +26,705 s en banda (a 1,365 s del borde inferior; v62a +27,094 s); (b) +26,584 s en banda (a 1,244 s del borde inferior; v62b +26,426 s); feed + Clerk 47a ventana: 3.5.4, JWKS 48a ventana sin rotación, X-Clerk-Cell ausente 26a vez, K07 normalizado byte-idéntico, K01 LM retrocede a 14:31:04 GMT ORD HIT con Age (34 líneas), K02 misma generación 06:34:02 GMT SEA HIT con Age (35 líneas), K03 23 líneas; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v64 (sesión 3.5.4 vs v63, DUR=195: gaps 18,693/18,934 s, silencio ≥189 s 40a vez consecutiva, device_id SE MANTIENE en b95bed3a 7a/8a pasada (sin reinicio nuevo en v64; derivación exacta pendiente), 2a absoluta (a) +27,295 s en banda (a 1,955 s del borde inferior; v63a +26,705 s); (b) +25,968 s en banda (a 0,628 s del borde inferior; v63b +26,584 s); feed + Clerk 48a ventana: 3.5.4, JWKS 49a ventana sin rotación, X-Clerk-Cell ausente 27a vez, K07 normalizado byte-idéntico, K01 LM retrocede a 11:48:28 GMT EWR HIT con Age 69970 (34 líneas), K02 nueva generación 07:14:41 GMT IAD EXPIRED sin Age (34 líneas), K03 23 líneas; replay strict 273/5/18 sin regresión; tests 124/124, router 308/308, sin cambio) + v65 (puente Puter verificado en vivo y cableado: B108 STT y B111 vision por POST /drivers/call con PUTER_AUTH_TOKEN; G-06/G-07 cerrados con el puente — G-06 STT gpt-4o-transcribe exacto, G-07 vision gpt-4o exacto; endpoint OpenAI-compatible 402 para todos los modelos incluidos los $0; realtime Puter no expuesto en el SDK 2.6.5; sesion 3.5.4 vs v64, DUR=195: gaps 18,897/18,831 s, silencio ≥189 s 41a vez consecutiva, device_id CAMBIA a 5154008e 1a pasada en (b) (reinicio VM 07:42:14 UTC, /etc/machine-id regenerado a aac9ff14; causa VERIFICADA 3a vez, derivacion exacta pendiente), 2a absoluta (a) +25,291 s POR DEBAJO de la banda por 0,049 s (1a (a) por debajo; decision v24: solo observacion); (b) +27,421 s en banda (a 2,081 s del borde inferior); pasada (b) interrumpida por el reinicio y repetida entera; feed + Clerk 49a ventana: 3.5.4, JWKS 50a ventana sin rotacion, X-Clerk-Cell ausente 28a vez, K07 normalizado byte-identico, K01 LM 15:18:50 GMT SEA HIT con Age 64315 (34 lineas), K02 nueva generacion 07:39:04 GMT SEA EXPIRED sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 127/127, router 308/308, con cambio) + v66 (realtime Puter NO APTO por plan de pago, medido en vivo: WS beta wss://api.puter.com/puterai/openai/v1/realtime abre el handshake en 0,71 s y Puter lo cierra con error subscription_required y codigo 1008 a los 0,72 s; SDK 2.6.5 sin modulo realtime (0 ocurrencias de 'realtime' en puter.cjs) y /drivers/call sin driver realtime (speech2speech es voice changer de una pasada, no sesion realtime); B97 sigue solo-OpenAI y B109 sigue solo-xAI (purpose transcri: OpenAI), test_76 nuevo; sesion 3.5.4 vs v65, DUR=195: gaps 19,142/19,067 s, silencio ≥189 s 42a vez consecutiva, device_id SE MANTIENE en 5154008e 2a/3a pasada (sin reinicio nuevo en v66; derivacion exacta pendiente), 2a absoluta (a) +26,592 s VUELVE A BANDA (v65a por debajo por 0,049 s); (b) +25,659 s en banda (a 0,319 s del borde inferior); sondas (b) ejecutadas dos veces por error de harness (segunda valida); feed + Clerk 50a ventana: 3.5.4, JWKS 51a ventana sin rotacion, X-Clerk-Cell ausente 29a vez, K07 normalizado byte-identico, K01 LM retrocede a 11:48:28 GMT ATL HIT con Age 73469 (34 lineas), K02 nueva generacion 08:12:59 GMT SJC HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 128/128, router 308/308, sin cambio) + v67 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v67); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); test_77 nuevo pinna la matriz B109 sin token Puter (sin purpose: XAI_API_KEY; purpose transcri: OPENAI_API_KEY), verificada en vivo contra v66; sesion 3.5.4 vs v66, DUR=195: gaps 18,597/19,232 s, silencio ≥189 s 43a vez consecutiva, device_id SE MANTIENE en 5154008e 4a/5a pasada (sin reinicio nuevo en v67; derivacion exacta pendiente), 2a absoluta (a) +28,323 s en banda (a 1,677 s del borde SUPERIOR); (b) +25,895 s en banda (a 0,555 s del borde inferior); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 51a ventana: 3.5.4, JWKS 52a ventana sin rotacion, X-Clerk-Cell ausente 30a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:25:11 GMT DEN HIT con Age 67744 (34 lineas), K02 nueva generacion 08:23:13 GMT ORD HIT con Age 780 (35 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v68 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v68); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v67, DUR=195: gaps 19,001/18,843 s, silencio ≥189 s 44a vez consecutiva, device_id SE MANTIENE en 5154008e 6a/7a pasada (sin reinicio nuevo en v68; derivacion exacta pendiente), 2a absoluta (a) +27,213 s en banda (a 1,873 s del borde inferior); (b) +26,318 s en banda (a 0,978 s del borde inferior); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 52a ventana: 3.5.4, JWKS 53a ventana sin rotacion, X-Clerk-Cell ausente 31a vez, K07 normalizado byte-identico, K01 LM retrocede a 13:47:07 GMT SJC HIT con Age 69072 (34 lineas), K02 misma generacion 08:23:13 GMT ORD HIT con Age 2108 (35 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v69 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v69); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v68, DUR=195: gaps 18,833/18,724 s, silencio ≥189 s 45a vez consecutiva, device_id SE MANTIENE en 5154008e 8a/9a pasada (sin reinicio nuevo en v69; derivacion exacta pendiente), 2a absoluta (a) +25,767 s en banda (a 0,427 s del borde inferior); (b) +25,410 s en banda (a 0,070 s del borde inferior, segundo valor (b) mas ajustado tras v55b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 53a ventana: 3.5.4, JWKS 54a ventana sin rotacion, X-Clerk-Cell ausente 32a vez, K07 normalizado byte-identico, K01 LM nueva generacion 06:34:01 GMT MIA HIT con Age 77483 (34 lineas), K02 misma generacion 08:23:13 GMT ORD HIT con Age 3401 (35 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v70 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v70); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v69, DUR=195: gaps 18,266/18,995 s, silencio ≥189 s 46a vez consecutiva, device_id CAMBIA a e4c16dfd 1a/2a pasada (reinicio VM 09:35:59 UTC, /etc/machine-id regenerado a 6d09508d; causa VERIFICADA 4a vez, derivacion exacta pendiente), 2a absoluta (a) +28,915 s en banda (a 1,085 s del borde SUPERIOR); (b) +25,799 s en banda (a 0,459 s del borde inferior); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 54a ventana: 3.5.4, JWKS 55a ventana sin rotacion, X-Clerk-Cell ausente 33a vez, K07 normalizado byte-identico, K01 LM nueva generacion 18:39:38 GMT Dec 6 LAX HIT con Age 72728 (34 lineas), K02 nueva generacion 09:59:17 GMT ORD EXPIRED sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v71 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v71); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v70, DUR=195: gaps 18,802/19,013 s, silencio ≥189 s 47a vez consecutiva, device_id SE MANTIENE en e4c16dfd 3a/4a pasada (sin reinicio nuevo en v71; derivacion exacta pendiente), 2a absoluta (a) +26,886 s en banda (a 1,546 s del borde inferior); (b) +25,813 s en banda (a 0,473 s del borde inferior); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 55a ventana: 3.5.4, JWKS 56a ventana sin rotacion, X-Clerk-Cell ausente 34a vez, K07 normalizado byte-identico, K01 LM nueva generacion 14:31:04 GMT Dec 6 ORD HIT con Age 81609 (34 lineas), K02 nueva generacion 10:28:40 GMT LAX MISS sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v72 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v72); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v71, DUR=195: gaps 19,119/18,933 s, silencio ≥189 s 48a vez consecutiva, device_id SE MANTIENE en e4c16dfd 5a/6a pasada (sin reinicio nuevo en v72; derivacion exacta pendiente), 2a absoluta (a) +26,611 s en banda (a 1,271 s del borde inferior); (b) +25,108 s POR DEBAJO de la banda por 0,232 s (3a vez tras v39b y v52b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 56a ventana: 3.5.4, JWKS 57a ventana sin rotacion, X-Clerk-Cell ausente 35a vez, K07 normalizado byte-identico, K01 LM retrocede a 11:48:28 GMT Dec 6 ATL HIT con Age 83246 (34 lineas), K02 nueva generacion 10:55:56 GMT EWR HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v73 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v73); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v72, DUR=195: gaps 18,771/18,860 s, silencio ≥189 s 49a vez consecutiva, device_id SE MANTIENE en e4c16dfd 7a/8a pasada (sin reinicio nuevo en v73; derivacion exacta pendiente), 2a absoluta (a) +26,642 s en banda (a 1,302 s del borde inferior); (b) +26,051 s EN BANDA (a 0,711 s del borde inferior — vuelve a la banda tras caer por debajo por 0,232 s en v72b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 57a ventana: 3.5.4, JWKS 58a ventana sin rotacion, X-Clerk-Cell ausente 36a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:05:06 GMT Dec 6 DFW HIT sin Age (34 lineas), K02 nueva generacion 11:23:42 GMT SJC HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v74 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v74); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v73, DUR=195: gaps 18,564/18,907 s, silencio ≥189 s 50a vez consecutiva, device_id SE MANTIENE en e4c16dfd 9a/10a pasada (sin reinicio nuevo en v74; derivacion exacta pendiente), 2a absoluta (a) +27,538 s en banda (a 2,198 s del borde inferior); (b) +26,074 s EN BANDA (a 0,734 s del borde inferior — se mantiene en banda tras volver en v73b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 58a ventana: 3.5.4, JWKS 59a ventana sin rotacion, X-Clerk-Cell ausente 37a vez, K07 normalizado byte-identico, K01 LM retrocede a 14:31:04 GMT Dec 6 ORD HIT con Age 86543 (34 lineas), K02 nueva generacion 11:50:54 GMT SEA EXPIRED sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v75 (version de verificacion, sin cambio de comportamiento: OPENAI_API_KEY/XAI_API_KEY siguen sin llegar (re-comprobado al arrancar v75); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v74, DUR=195: gaps 19,047/18,568 s, silencio ≥189 s 51a vez consecutiva, device_id SE MANTIENE en e4c16dfd 11a/12a pasada (sin reinicio nuevo en v75; derivacion exacta pendiente), 2a absoluta (a) +27,331 s en banda (a 1,991 s del borde inferior); (b) +25,287 s POR DEBAJO de la banda por 0,053 s (4a vez tras v39b, v52b y v72b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 59a ventana: 3.5.4, JWKS 60a ventana sin rotacion, X-Clerk-Cell ausente 38a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:25:11 GMT Dec 6 DEN HIT con Age 81023 (34 lineas), K02 nueva generacion 12:17:32 GMT MIA HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 129/129, router 308/308, sin cambio) + v76 (cableado realtime con las claves de proveedor (llegaron en v75): B108 STT gpt-4o-transcribe real, B111 vision real, B97 realtime OpenAI y B109 realtime xAI por origen sobreescribible DEXTER_CLON_OPENAI_API_ORIGIN (defecto https://api.openai.com; la URL xAI ya era sobreescribible desde v6); medicion en vivo BLOQUEADA por creditos (OpenAI sin creditos: 429 insufficient_quota; xAI equipo sin creditos ni licencias: 403 permission-denied, medido en v75) — test_78/test_79 nuevos pinnan el 502 upstream_error con status_upstream 429/403; G-06/G-07 siguen cerrados por el puente Puter; realtime Puter sigue NO APTO por plan de pago (medido en v66); sesion 3.5.4 vs v75, DUR=195: gaps 18,820/18,904 s, silencio ≥189 s 52a vez consecutiva, device_id SE MANTIENE en e4c16dfd 13a/14a pasada (sin reinicio nuevo en v76; derivacion exacta pendiente), 2a absoluta (a) +26,594 s en banda (a 1,254 s del borde inferior); (b) +26,310 s EN BANDA (a 0,970 s del borde inferior — vuelve a la banda tras caer por debajo por 0,053 s en v75b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 60a ventana: 3.5.4, JWKS 61a ventana sin rotacion, X-Clerk-Cell ausente 39a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:53:06 GMT Dec 6 IAD HIT con Age 92015 (34 lineas), K02 nueva generacion 13:22:06 GMT IAD EXPIRED sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, con cambio) + v77 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v77 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v76, DUR=195: gaps 18,480/18,456 s, silencio ≥189 s 53a vez consecutiva, device_id SE MANTIENE en e4c16dfd 15a/16a pasada (sin reinicio nuevo en v77; derivacion exacta pendiente), 2a absoluta (a) +29,642 s en banda (a 4,302 s del borde inferior); (b) +26,143 s EN BANDA (a 0,803 s del borde inferior — se mantiene en banda tras volver en v76b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 61a ventana: 3.5.4, JWKS 62a ventana sin rotacion, X-Clerk-Cell ausente 40a vez, K07 normalizado byte-identico, K01 LM nueva generacion 14:31:04 GMT Dec 6 ORD HIT con Age 93809 (34 lineas), K02 nueva generacion 13:52:00 GMT ATL HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v78 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v78 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v77, DUR=195: gaps 18,494/19,034 s, silencio ≥189 s 54a vez consecutiva, device_id CAMBIA a f51f922c 1a/2a pasada (reinicio nuevo de la VM ~14:12:58 UTC, machine-id b31d1327... desde 14:13:14 UTC — 5a verificacion de la causa G-13; derivacion exacta pendiente), 2a absoluta (a) +27,606 s en banda (a 2,266 s del borde inferior); (b) +24,926 s POR DEBAJO por 0,414 s — 5a vez en la serie tras v39b, v52b, v72b y v75b; sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 62a ventana: 3.5.4, JWKS 63a ventana sin rotacion, X-Clerk-Cell ausente 41a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:25:11 GMT Dec 6 DEN HIT con Age 88704 (34 lineas), K02 nueva generacion 14:25:33 GMT DFW EXPIRED sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v79 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v79 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v78, DUR=195: gaps 18,830/18,341 s, silencio ≥189 s 55a vez consecutiva, device_id SE MANTIENE en f51f922c 3a/4a pasada (sin reinicio nuevo de la VM en v79; derivacion exacta pendiente), 2a absoluta (a) +27,376 s en banda (a 2,036 s del borde inferior); (b) +26,354 s EN BANDA (a 1,014 s del borde inferior — vuelve a la banda tras caer por debajo por 0,414 s en v78b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 63a ventana: 3.5.4, JWKS 64a ventana sin rotacion, X-Clerk-Cell ausente 42a vez, K07 normalizado byte-identico, K01 LM nueva generacion 18:39:38 GMT Dec 6 LAX HIT con Age 90331 (34 lineas), K02 nueva generacion 14:52:39 GMT SJC HIT sin Age (34 lineas), K03 23 lineas; replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v80 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v80 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v79, DUR=195: gaps 18,577/18,719 s, silencio ≥189 s 56a vez consecutiva, device_id SE MANTIENE en f51f922c 5a/6a pasada (sin reinicio nuevo de la VM en v80; derivacion exacta pendiente), 2a absoluta (a) +26,775 s en banda (a 1,435 s del borde inferior); (b) +25,770 s EN BANDA (a 0,430 s del borde inferior — se mantiene en banda tras volver en v79b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 64a ventana: 3.5.4, JWKS 65a ventana sin rotacion, X-Clerk-Cell ausente 43a vez, K07 normalizado byte-identico, K01 LM nueva generacion 15:18:50 GMT Dec 6 SEA HIT con Age 91278 (34 lineas), K02 nueva generacion 15:08:27 GMT SEA HIT sin Age (34 lineas), K03 24 lineas con Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v81 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v81 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v80, DUR=195: gaps 18,666/18,669 s, silencio ≥189 s 57a vez consecutiva, device_id SE MANTIENE en f51f922c 7a/8a pasada (sin reinicio nuevo de la VM en v81; derivacion exacta pendiente), 2a absoluta (a) +27,051 s en banda (a 1,711 s del borde inferior); (b) +26,526 s EN BANDA (a 1,186 s del borde inferior — se mantiene en banda tras volver en v79b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 65a ventana: 3.5.4, JWKS 66a ventana sin rotacion, X-Clerk-Cell ausente 44a vez, K07 normalizado byte-identico, K01 LM nueva generacion 11:48:28 GMT Dec 6 EWR HIT con Age 99944 (34 lineas), K02 nueva generacion 14:38:46 GMT ORD HIT con Age 3328 (35 lineas), K03 23 lineas sin Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v82 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v82 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v81, DUR=195: gaps 17,511/17,302 s — (b) POR DEBAJO de 17,5 s por primera vez (nuevo minimo de la serie; clasificacion v19 reabierta y re-examinada: timing del cliente, sin parche), silencio ≥189 s 58a vez consecutiva, device_id SE MANTIENE en f51f922c 9a/10a pasada (sin reinicio nuevo de la VM en v82; derivacion exacta pendiente), 2a absoluta (a) +25,901 s en banda (a 0,561 s del borde inferior); (b) +25,400 s EN BANDA (a 0,060 s del borde inferior — se mantiene en banda tras volver en v79b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 66a ventana: 3.5.4, JWKS 67a ventana sin rotacion, X-Clerk-Cell ausente 45a vez, K07 normalizado byte-identico, K01 LM nueva generacion 14:31:04 GMT Dec 6 ORD HIT con Age 101576 (34 lineas), K02 nueva generacion 16:01:26 GMT SJC EXPIRED sin Age (34 lineas), K03 23 lineas sin Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v83 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v83 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v82, DUR=195: gaps 17,964/19,056 s — ambos por encima de 17,5 s, sin trigger de v19 (la clasificacion NO se reabre; el minimo de la serie sigue 17,302 s, v82b), silencio ≥189 s 59a vez consecutiva, device_id SE MANTIENE en f51f922c 11a/12a pasada (sin reinicio nuevo de la VM en v83; derivacion exacta pendiente), 2a absoluta (a) +26,351 s en banda (a 1,011 s del borde inferior); (b) +25,820 s EN BANDA (a 0,480 s del borde inferior — se mantiene en banda tras volver en v79b); 1a consulta (b) +6,764 s, nuevo minimo de 1a consulta (jitter de arranque, sin efecto); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 67a ventana: 3.5.4, JWKS 68a ventana sin rotacion, X-Clerk-Cell ausente 46a vez, K07 normalizado byte-identico, K01 LM nueva generacion 16:25:11 GMT Dec 6 DEN HIT con Age 96454 (34 lineas), K02 misma generacion 16:01:26 GMT SJC HIT con Age 1996 (35 lineas), K03 23 lineas sin Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v84 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v84 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v83, DUR=195: gaps 18,770/18,422 s — ambos por encima de 17,5 s, sin trigger de v19 (la clasificacion NO se reabre; el minimo de la serie sigue 17,302 s, v82b), silencio ≥189 s 60a vez consecutiva, device_id SE MANTIENE en f51f922c 13a/14a pasada (sin reinicio nuevo de la VM en v84; derivacion exacta pendiente), 2a absoluta (a) +27,775 s en banda (a 2,435 s del borde inferior); (b) +26,559 s EN BANDA (a 1,219 s del borde inferior — se mantiene en banda tras volver en v79b); 1a consulta (b) +8,137 s, en el rango habitual de la serie (7,339-9,110 s); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 68a ventana: 3.5.4, JWKS 69a ventana sin rotacion, X-Clerk-Cell VUELVE (presente en 5/6 ficheros Clerk tras 46 ventanas ausente), K07 normalizado byte-identico, K01 LM nueva generacion 11:48:28 GMT Dec 6 ATL HIT con Age 105281 (35 lineas), K02 nueva generacion 16:32:09 GMT IAD HIT con Age 1862 (36 lineas), K03 23 lineas sin Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v85 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v85 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v84, DUR=195: gap (a) 17,374 s — POR DEBAJO de 17,5 s por 0,126 s (segunda vez en la serie tras v82b; clasificacion v19 REABIERTA y re-examinada en §3.3, timing de foco del cliente, sin parche; el minimo de la serie sigue 17,302 s, v82b), (b) 18,123 s por encima, silencio ≥189 s 61a vez consecutiva, device_id SE MANTIENE en f51f922c 15a/16a pasada (sin reinicio nuevo de la VM en v85; derivacion exacta pendiente), 2a absoluta (a) +27,172 s en banda (a 1,832 s del borde inferior); (b) +28,638 s EN BANDA (a 3,298 s del borde inferior — se mantiene en banda tras volver en v79b); 1a consulta (a) +9,798 s y (b) +10,515 s — nuevo maximo de la serie (antes 9,110 s); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 69a ventana: 3.5.4, JWKS 70a ventana sin rotacion, X-Clerk-Cell AUSENTE en 6/6 (parpadeo de una ventana en v84), K07 normalizado byte-identico, K01 LM nueva generacion 06:34:01 GMT Dec 7 MIA HIT con Age 107839 (34 lineas), K02 nueva generacion 17:45:50 GMT IAD EXPIRED sin Age (34 lineas), K03 24 lineas CON Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v86 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v86 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v85, DUR=195: gap (a) 18,631 s por encima, (b) 15,673 s — POR DEBAJO de 17,5 s por 1,827 s (NUEVO MINIMO de la serie, antes 17,302 s, v82b; tercera vez por debajo tras v82b y v85a; clasificacion v19 REABIERTA y re-examinada en §3.3, timing de foco del cliente, sin parche), silencio ≥189 s 62a vez consecutiva, device_id CAMBIA en v86 (reinicio de la VM ~18:17:28 UTC, 6a verificacion de la causa G-13; (a) f51f922c 17a pasada, (b) rehecha ceb68954 1a pasada; derivacion exacta pendiente), 2a absoluta (a) +26,732 s en banda (a 1,392 s del borde inferior); (b) +30,516 s POR ENCIMA de la banda por 0,516 s (1a vez que una (b) sale por arriba); 1a consulta (a) +8,101 s en rango y (b) +14,843 s — nuevo maximo de la serie (antes +10,515 s, v85b); pasada (b) inicial abortada por el reinicio del runtime/VM (t+130 s, sin fin.txt) y rehecha completa con DB y logs frescos; sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 70a ventana: 3.5.4, JWKS 71a ventana sin rotacion, X-Clerk-Cell AUSENTE en 6/6 (2a ventana consecutiva tras el parpadeo de v84), K07 normalizado byte-identico, K01 LM retrocede a 14:31:04 GMT Dec 6 ORD HIT con Age 109536 (34 lineas), K02 nueva generacion 18:14:06 GMT LAX EXPIRED sin Age (34 lineas), K03 24 lineas CON Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v87 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v87 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v86, DUR=195: gap (a) 18,945 s y (b) 19,027 s — AMBOS POR ENCIMA de 17,5 s (la clasificacion v19 NO se reabre en v87, no se re-examina en §3.3), silencio ≥189 s 63a vez consecutiva, device_id SE MANTIENE en v87 (ceb68954 2a/3a pasada; sin reinicio nuevo de la VM, machine-id 5082a588 con mtime 18:17:28), 2a absoluta (a) +28,137 s en banda (a 2,797 s del borde inferior); (b) +25,230 s POR DEBAJO de la banda por 0,110 s (6a vez tras v39b, v52b, v72b, v75b y v78b); 1a consulta (b) +6,203 s — NUEVO MINIMO de 1a consulta de la serie (antes +6,764 s, v83b); (a) +9,192 s en rango; sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 71a ventana: 3.5.4, JWKS 72a ventana sin rotacion, X-Clerk-Cell AUSENTE en 6/6 (3a ventana consecutiva tras el parpadeo de v84), K07 normalizado byte-identico, K01 nueva generacion 15:18:50 GMT Dec 6 SEA HIT con Age 105006 (34 lineas), K02 nueva generacion 18:57:15 GMT SEA HIT sin Age (34 lineas), K03 23 lineas SIN Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 131/131, router 308/308, sin cambio) + v88 (B86/B78 implementados: authorize URL real de Discord/Twitch con state guardado y validado en el callback — G-08/G-09 pendientes de la autorizacion de javier para el canje real; sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v88 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; sesion 3.5.4 vs v87, DUR=195: gap (a) 18,788 s y (b) 18,378 s — AMBOS POR ENCIMA de 17,5 s (la clasificacion v19 NO se reabre en v88, no se re-examina en §3.3), silencio ≥189 s 64a vez consecutiva, device_id SE MANTIENE en v88 (ceb68954 4a/5a pasada; sin reinicio nuevo de la VM, machine-id 5082a588 con mtime 18:17:28), 2a absoluta (a) +27,158 s EN BANDA (a 1,818 s del borde inferior); (b) +26,637 s EN BANDA (a 1,297 s) — VUELVE A LA BANDA tras caer por debajo por 0,110 s en v87b; 1a consulta (a) +8,370 s y (b) +8,259 s en rango (minimo de 1a consulta sigue +6,203 s, v87b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 72a ventana: 3.5.4, JWKS 73a ventana sin rotacion, X-Clerk-Cell AUSENTE en 6/6 (4a ventana consecutiva tras el parpadeo de v84), K07 normalizado byte-identico, K01 nueva generacion 16:25:11 GMT Dec 6 DEN HIT con Age 107882 (34 lineas), K02 nueva generacion 19:45:11 GMT LAX EXPIRED sin Age (34 lineas), K03 23 lineas SIN Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 133/133, router 308/308, con cambio) + v89 (version de verificacion, sin cambio de comportamiento: sin creditos nuevos de OpenAI/xAI — no se re-miden los endpoints de pago en v89 (el 429 fue de facturacion, no de rate-limit); B97/B109 siguen solo-proveedor y el realtime por Puter sigue NO APTO por plan de pago (medido en v66); G-06/G-07 siguen cerrados por el puente Puter; G-08/G-09 pendientes de la autorizacion de javier para el canje real (B86/B78 implementados en v88); sesion 3.5.4 vs v88, DUR=195: gap (a) 18,764 s y (b) 18,816 s — AMBOS POR ENCIMA de 17,5 s (la clasificacion v19 NO se reabre en v89, no se re-examina en §3.3), silencio ≥189 s 65a vez consecutiva, device_id CAMBIA en v89 (70a655b1 1a/2a pasada; reinicio de la VM ~19:56:58 UTC, machine-id 4291f117 con mtime 19:56:58, 7a verificacion de la causa G-13), 2a absoluta (a) +29,773 s EN BANDA (a 0,227 s del borde superior — NUEVO MAXIMO de la serie, antes +29,642 s, v77a); (b) +25,548 s EN BANDA (a 0,208 s del borde inferior) — SE MANTIENE EN BANDA tras volver en v88b; 1a consulta (a) +11,009 s y (b) +6,732 s en rango (minimo de 1a consulta sigue +6,203 s, v87b); sondas (b) una sola ejecucion (leccion v66 aplicada); feed + Clerk 73a ventana: 3.5.4, JWKS 74a ventana sin rotacion, X-Clerk-Cell AUSENTE en 6/6 (5a ventana consecutiva tras el parpadeo de v84), K07 normalizado byte-identico, K01 LM retrocede a 14:31:04 GMT Dec 6 ORD HIT con Age 118982 (34 lineas), K02 nueva generacion 20:51:33 GMT SJC EXPIRED sin Age (34 lineas), K03 23 lineas SIN Expires (forma oscilante); replay strict 273/5/18 sin regresion; tests 133/133, router 308/308, sin cambio):
         # endpoint conocido del contrato, sin
         # implementacion local — no hay respuesta real observada que
         # replicar. La peticion cae en el 404 NestJS, que es la rama
@@ -633,11 +644,10 @@ def _local_path(ep: dict) -> str | None:
         return ruta
     if ruta in ("/discord/oauth/callback", "/auth/twitch/callback"):
         # v39 (B271/B272, callbacks OAuth): rutas raiz sin prefijo /v1.
-        # Hoy dormida: sin_implementar devuelve None antes de llegar
-        # aqui; documenta el enrutado cuando dejen de serlo (como el
-        # /public/ de B270 en v38). Por ruta exacta, NO por prefijo:
-        # B86 /discord/oauth/start y B78/B80 /auth/*/login-url ya van
-        # bajo /v1/ y un prefijo generico las romperia.
+        # v41: implementados (501_sin_clave); la rama sigue siendo por
+        # ruta exacta, NO por prefijo: B86 /discord/oauth/start y
+        # B78/B80 /auth/*/login-url ya van bajo /v1/ y un prefijo
+        # generico las romperia.
         return ruta
     return "/v1" + ruta
 
@@ -703,8 +713,109 @@ ESPECIAL = {
     "B169", "B231", "B20", "B246", "B165",
     "B04", "B104", "B110", "B112", "B113", "B114", "B116", "B117",
     "B118", "B119", "B132", "B133", "B193", "B57", "B59", "B70",
-    "B73", "N05", "B270",
+    "B73", "N05", "B270", "B271", "B272",  # v41 (callbacks OAuth)
+    "B78", "B86",  # v88 (inicio OAuth: authorize URL real)
 }
+# v41 (Kortex AI, INFORME-servicios.md §3.5): union recomendada
+# de scopes Twitch — 30 comunes Dexter/Kortex + channel:bot +
+# moderator:read:moderators (solo Dexter) + user:write:chat +
+# user:bot + channel:read:moderators (solo Kortex) = 35.
+# Opcionales de encuestas Kortex: 2 mas (37 con polls).
+TWITCH_SCOPES_UNION = (
+    "user:read:email",
+    "moderation:read",
+    "moderator:read:chatters",
+    "chat:read",
+    "chat:edit",
+    "channel:read:subscriptions",
+    "channel:manage:broadcast",
+    "channel:read:editors",
+    "moderator:manage:banned_users",
+    "moderator:manage:chat_messages",
+    "moderator:manage:chat_settings",
+    "channel:manage:vips",
+    "channel:read:vips",
+    "clips:edit",
+    "channel:edit:commercial",
+    "channel:manage:raids",
+    "moderator:manage:announcements",
+    "bits:read",
+    "moderator:read:followers",
+    "channel:moderate",
+    "moderator:read:blocked_terms",
+    "moderator:read:unban_requests",
+    "moderator:read:warnings",
+    "moderator:read:vips",
+    "channel:manage:moderators",
+    "channel:manage:predictions",
+    "channel:read:predictions",
+    "channel:manage:schedule",
+    "channel:read:goals",
+    "channel:read:hype_train",
+    "channel:bot",
+    "moderator:read:moderators",
+    "user:write:chat",
+    "user:bot",
+    "channel:read:moderators",
+)
+TWITCH_SCOPES_POLLS = ("channel:manage:polls", "channel:read:polls")
+# v88 (B86/B78, authorize URL real): los 32 scopes exactos que Dexter
+# pide a Twitch (ENTRADA-v26-captura.md §5 / B272; lista literal en
+# callbacks-oauth-v39.md §2). Es TWITCH_SCOPES_UNION (35) menos los
+# 3 solo-Kortex (user:write:chat, user:bot, channel:read:moderators);
+# la union de 35 es la recomendada para la app Kortex, NO la de Dexter.
+TWITCH_SCOPES_DEXTER = (
+    "user:read:email",
+    "moderation:read",
+    "moderator:read:chatters",
+    "chat:read",
+    "chat:edit",
+    "channel:read:subscriptions",
+    "channel:manage:broadcast",
+    "channel:read:editors",
+    "moderator:manage:banned_users",
+    "moderator:manage:chat_messages",
+    "moderator:manage:chat_settings",
+    "channel:manage:vips",
+    "channel:read:vips",
+    "clips:edit",
+    "channel:edit:commercial",
+    "moderator:read:moderators",
+    "channel:manage:raids",
+    "moderator:manage:announcements",
+    "channel:bot",
+    "bits:read",
+    "moderator:read:followers",
+    "channel:moderate",
+    "moderator:read:blocked_terms",
+    "moderator:read:unban_requests",
+    "moderator:read:warnings",
+    "moderator:read:vips",
+    "channel:manage:moderators",
+    "channel:manage:predictions",
+    "channel:read:predictions",
+    "channel:manage:schedule",
+    "channel:read:goals",
+    "channel:read:hype_train",
+)
+# v88: scopes Discord. identify + guilds: INFORME-servicios.md §4.2
+# ("Dexter usa al menos identify + guilds"); bot: el callback
+# observado (B271) trae guild_id + permissions, es decir, la URL de
+# autorizacion invitaba al bot al servidor. El bitfield de
+# permissions NO esta en el material y no se inventa: Discord lo
+# resuelve en la pagina de autorizacion.
+DISCORD_SCOPES = ("identify", "guilds", "bot")
+# v88: redirect URIs registradas por javier en los portales (2026-12-07):
+# Discord -> .../discord/oauth/callback, Twitch ->
+# .../auth/twitch/callback. Por defecto, el host publico del clon
+# (Railway); env DISCORD_REDIRECT_URI / TWITCH_REDIRECT_URI las
+# sustituye (mismo convenio que _oauth_callback).
+OAUTH_PUBLIC_BASE = "https://kortex-backend-production-28fa32fb.up.railway.app"
+DISCORD_REDIRECT_URI_DEFAULT = OAUTH_PUBLIC_BASE + "/discord/oauth/callback"
+TWITCH_REDIRECT_URI_DEFAULT = OAUTH_PUBLIC_BASE + "/auth/twitch/callback"
+# v88: el code OAuth caduca en ~10 min (callbacks-oauth-v39.md §1);
+# el state vive lo mismo.
+OAUTH_STATE_TTL_S = 600
 # POST de voz que exigen clave de tercero (501 sin ella).
 REQUIERE_CLAVE = {
     "B108": ("OPENAI_API_KEY", "OpenAI STT gpt-4o-transcribe"),
@@ -767,6 +878,38 @@ def db_insert(table: str, data: dict, extra: dict | None = None) -> int:
         cur = DB.execute(q, vals)
         DB.commit()
         return cur.lastrowid
+
+
+def _oauth_state_guardar(provider: str) -> str:
+    # v88 (B86/B78): state OAuth aleatorio, un solo uso, 600 s.
+    # Se guarda en la tabla oauth_state (sobrevive a reinicios del
+    # proceso dentro del mismo despliegue); _oauth_callback lo
+    # consume al validar. El valor NUNCA se devuelve salvo dentro
+    # de la propia authorize URL (flujo OAuth estandar).
+    state = secrets.token_hex(24)
+    with DB_LOCK:
+        DB.execute("INSERT INTO oauth_state(state, provider, creado_at) VALUES(?, ?, ?)",
+                   (state, provider, time.time()))
+        DB.commit()
+    return state
+
+
+def _oauth_state_consumir(provider: str, state: str) -> bool:
+    # v88: consume el state (un solo uso); False si no existe, es
+    # de otro proveedor o caduco (> OAUTH_STATE_TTL_S). Limpia
+    # estados caducados del mismo proveedor de paso.
+    ahora = time.time()
+    with DB_LOCK:
+        DB.execute("DELETE FROM oauth_state WHERE provider=? AND creado_at<?",
+                   (provider, ahora - OAUTH_STATE_TTL_S))
+        row = DB.execute("SELECT state FROM oauth_state WHERE state=? AND provider=?",
+                         (state, provider)).fetchone()
+        if row is None:
+            DB.commit()
+            return False
+        DB.execute("DELETE FROM oauth_state WHERE state=?", (state,))
+        DB.commit()
+    return True
 
 
 def recurso_kind(path: str) -> str:
@@ -853,6 +996,102 @@ def _http_json(url: str, payload: dict, headers: dict, timeout: int = 30):
         return 0, {"error": f"{type(e).__name__}: {e}"}
 
 
+# ------------------------------------------------------- puente Puter (v65)
+# Puter.js gratuito (orden de javier 2026-12-07 08:23 CET): sin API keys
+# de pago. Verificado en vivo en v65 (puter-v65/, SDK @heyputer/puter.js
+# 2.6.5):
+# - El endpoint OpenAI-compatible https://api.puter.com/puterai/openai/v1
+#   exige suscripcion en esta cuenta: HTTP 402 subscription_required para
+#   TODOS los modelos, incluidos los $0/M (recursive/flint-v1.1:free,
+#   scaledown/toolcall:free). NO se usa.
+# - POST /drivers/call (el transporte real del SDK) SI funciona con
+#   PUTER_AUTH_TOKEN: chat Flint $0 (200, "OK"), STT openai/xai (200,
+#   transcripcion exacta del TTS propio, MP3 y WAV), TTS openai (200, MP3
+#   real 41.088 B), vision gpt-4o y gpt-4o-mini (200, "Dear Friend,").
+#   Flint NO admite imagen (400). Realtime NO expuesto en el SDK 2.6.5
+#   (puter.ai.realtime undefined) — B97/B109 siguen solo-OpenAI.
+# - El token va SOLO por entorno (PUTER_AUTH_TOKEN), nunca en codigo ni
+#   en ZIPs; sin el, B108/B111 siguen en 501_sin_clave. La vision gpt-4o
+#   se cobra en la cuenta Puter (~0,28 usd_cents la llamada de prueba);
+#   el STT openai y el chat Flint $0 no mostraron coste.
+# - Rate limit de Puter: 429 "Too many AI requests... Try again in a
+#   minute" (visto en v65 tras rafagas); el clon lo propaga como 502
+#   upstream_error con status_upstream 429.
+PUTER_API_ORIGIN = os.environ.get(
+    "DEXTER_CLON_PUTER_API_ORIGIN", "https://api.puter.com")
+PUTER_CHAT_MODEL_VISION = "gpt-4o"  # el real usa gpt-4o (vision)
+# v76 (Bloque 1): origen OpenAI sobreescribible solo para tests
+# con mock local (DEXTER_CLON_OPENAI_API_ORIGIN). Por defecto el
+# host real; con OPENAI_API_KEY el clon llama a api.openai.com
+# y propaga sus errores (429 sin creditos, medido en v75) como
+# 502 upstream_error (test_78). La URL xAI ya era sobreescribible
+# (DEXTER_CLON_XAI_CLIENT_SECRETS_URL, v6; test_79).
+OPENAI_API_ORIGIN = os.environ.get(
+    "DEXTER_CLON_OPENAI_API_ORIGIN", "https://api.openai.com")
+
+
+def _puter_drivers_call(token: str, iface: str, driver: str, method: str,
+                       args: dict, timeout: int = 120):
+    """POST /drivers/call de Puter (mismo wire que el SDK 2.6.5).
+    Devuelve (status, envelope). El token viaja en el cuerpo como
+    auth_token, como hace el SDK; nunca se registra en logs."""
+    body = json.dumps({"interface": iface, "driver": driver,
+                       "test_mode": False, "method": method, "args": args,
+                       "auth_token": token}).encode("utf-8")
+    req = urllib.request.Request(
+        PUTER_API_ORIGIN.rstrip("/") + "/drivers/call", data=body,
+        method="POST",
+        headers={"Content-Type": "text/plain;actually=json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read()
+            try:
+                return resp.status, json.loads(raw.decode("utf-8", "replace"))
+            except ValueError:
+                return resp.status, {"error": "non_json_response",
+                                     "bytes": len(raw)}
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            return e.code, json.loads(raw)
+        except ValueError:
+            return e.code, {"error": raw[:500]}
+    except Exception as e:  # noqa: BLE001
+        return 0, {"error": f"{type(e).__name__}: {e}"}
+
+
+def _puter_stt(token: str, wav_bytes: bytes):
+    """STT via Puter (provider openai = gpt-4o-transcribe, el modelo real
+    de B108). Devuelve (status, {"text": ...}) con la forma OpenAI."""
+    datauri = ("data:audio/wav;base64," +
+               base64.b64encode(wav_bytes).decode())
+    status, env = _puter_drivers_call(
+        token, "puter-speech2txt", "ai-speech2txt", "transcribe",
+        {"file": datauri, "provider": "openai"})
+    if status == 200 and isinstance(env, dict) and env.get("success"):
+        result = env.get("result") or {}
+        if isinstance(result, dict) and result.get("text"):
+            return 200, {"text": result["text"]}
+    return status, env
+
+
+def _puter_chat_vision(token: str, img_b64: str, mime: str, question: str):
+    """Vision via Puter (gpt-4o, el modelo real de B111). Devuelve
+    (status, result) con la forma OpenAI (message/usage)."""
+    status, env = _puter_drivers_call(
+        token, "puter-chat-completion", "ai-chat", "complete",
+        {"messages": [{"role": "user", "content": [
+            {"type": "text", "text": question},
+            {"type": "image_url",
+             "image_url": {"url": f"data:{mime};base64,{img_b64}"}}]}],
+         "model": PUTER_CHAT_MODEL_VISION, "max_tokens": 500})
+    if status == 200 and isinstance(env, dict) and env.get("success"):
+        result = env.get("result") or {}
+        if isinstance(result, dict) and result.get("message"):
+            return 200, result
+    return status, env
+
+
 def _multipart_transcribe(api_key: str, wav_bytes: bytes, filename: str = "audio.wav"):
     boundary = "----dexterclon" + secrets.token_hex(8)
     body = b""
@@ -865,7 +1104,7 @@ def _multipart_transcribe(api_key: str, wav_bytes: bytes, filename: str = "audio
     body += wav_bytes + b"\r\n"
     body += f"--{boundary}--\r\n".encode()
     req = urllib.request.Request(
-        "https://api.openai.com/v1/audio/transcriptions", data=body, method="POST",
+        OPENAI_API_ORIGIN + "/v1/audio/transcriptions", data=body, method="POST",
         headers={"Authorization": "Bearer " + api_key,
                  "Content-Type": f"multipart/form-data; boundary={boundary}"})
     try:
@@ -1195,13 +1434,18 @@ class Handler(BaseHTTPRequestHandler):
         # queda inactiva hasta que el operador la defina.
         # /v1/events exento: la sonda SSE original no enviaba X-API-Key
         # (EventSource no puede enviar cabeceras propias) y el real
-        # devolvio 401 0 B (ticket malo) y 400 234 B (sin ticket), no
-        # MISSING_API_KEY; el ticket de la query es la auth del SSE.
+        # devolvio 401 37 B {"ok":false,"error":"INVALID_TICKET"}
+        # (ticket malo) y 400 234 B (sin ticket), no MISSING_API_KEY;
+        # el ticket de la query es la auth del SSE. CORREGIDO v43:
+        # el "401 0 B" era un artefacto del sondeo SSE (probe-b91-v43.py:
+        # el vivo devuelve 37 B en 4/4 formas, sha ed808a9e... == clon).
         _p = urllib.parse.urlsplit(self.path).path
         if len(_p) > 1 and _p.endswith("/"):
             _p = _p.rstrip("/")
         if not (_p == "/health"
                 or _p == "/v1/events"  # v17: SSE exento (EventSource no envia cabeceras; el ticket es la auth)
+                or _p in ("/discord/oauth/callback", "/auth/twitch/callback")  # v41: el proveedor redirige un navegador, sin X-API-Key
+                or _p == "/api/4512100240130048/envelope"  # v43: el ingest Sentry es OTRO host sin puerta X-API-Key; el 401 exacto lo sirve el handler T01/T02
                 or _p.startswith("/updater/") or _p.startswith("/prod/")
                 or _p.startswith("/__clon/") or _p.startswith("/v1/local/")):
             _clave = self.headers.get("X-API-Key")
@@ -1241,7 +1485,7 @@ class Handler(BaseHTTPRequestHandler):
                 # alias local (simetrico a U01). Sin x-* (v6): el R2 real
                 # no lleva x-api-version/x-request-id (cabeceras-v6.md
                 # §1.4; Server: cloudflare, no-cache). /prod/latest-linux.yml
-                # sigue 404 (el real 404: no hay nada para Linux en el feed).
+                # es 404 con la pagina R2 (ver el elif siguiente, v43).
                 if path.endswith("latest-mac.yml"):
                     _body, _etag, _lm = (LATEST_MAC_YML_BYTES,
                                          LATEST_MAC_YML_ETAG, LATEST_MAC_YML_LM)
@@ -1252,6 +1496,14 @@ class Handler(BaseHTTPRequestHandler):
                                  extra=[("Cache-Control", "no-cache"),
                                         ("ETag", _etag),
                                         ("Last-Modified", _lm)],
+                                 api_headers=False)
+            elif path == "/prod/latest-linux.yml" and self.command == "GET":
+                # OBSERVADO (feed v42/v43, U01-latest-linux-yml): R2
+                # devuelve 404 con su pagina HTML generica (27.150 B,
+                # sha 62c1c0b2...), sin x-* ni RL. Sin Cache-Control ni
+                # ETag en el real (solo Date, Content-Type, CF-RAY,
+                # Server, Content-Length).
+                self._send_bytes(404, R2_404_HTML_BYTES, "text/html",
                                  api_headers=False)
             elif path in ("/updater/renderer/manifest.json",
                           "/prod/renderer/manifest.json") and self.command == "GET":
@@ -1422,7 +1674,24 @@ class Handler(BaseHTTPRequestHandler):
                     "OPENAI_API_KEY": _key_present("OPENAI_API_KEY"),
                     "INWORLD_API_KEY": _key_present("INWORLD_API_KEY"),
                     "XAI_API_KEY": _key_present("XAI_API_KEY"),
-                    "CLERK_SECRET_KEY": _key_present("CLERK_SECRET_KEY")},
+                    "PUTER_AUTH_TOKEN": _key_present("PUTER_AUTH_TOKEN"),
+                    "CLERK_SECRET_KEY": _key_present("CLERK_SECRET_KEY"),
+                    # v41 (Kortex AI, INFORME-servicios.md): 5/6 verificados.
+                    "CLERK_PUBLISHABLE_KEY": _key_present("CLERK_PUBLISHABLE_KEY"),
+                    "CLERK_APP_ID": _key_present("CLERK_APP_ID"),
+                    "TELEGRAM_BOT_TOKEN": _key_present("TELEGRAM_BOT_TOKEN"),
+                    "DISCORD_CLIENT_ID": _key_present("DISCORD_CLIENT_ID"),
+                    "DISCORD_CLIENT_SECRET": _key_present("DISCORD_CLIENT_SECRET"),
+                    "DISCORD_PUBLIC_KEY": _key_present("DISCORD_PUBLIC_KEY"),
+                    "DISCORD_BOT_TOKEN": _key_present("DISCORD_BOT_TOKEN"),
+                    "TWITCH_CLIENT_ID": _key_present("TWITCH_CLIENT_ID"),
+                    "TWITCH_CLIENT_SECRET": _key_present("TWITCH_CLIENT_SECRET"),
+                    "KICK_CLIENT_ID": _key_present("KICK_CLIENT_ID"),
+                    "KICK_CLIENT_SECRET": _key_present("KICK_CLIENT_SECRET")},
+                "twitch_scopes_union": list(TWITCH_SCOPES_UNION),
+                "twitch_scopes_polls": list(TWITCH_SCOPES_POLLS),
+                "twitch_scopes_dexter": list(TWITCH_SCOPES_DEXTER),
+                "discord_scopes": list(DISCORD_SCOPES),
                 "onnxruntime_disponible": self._ort_available(),
                 "modo_auth": ("strict (STRICT_AUTH=1, JWT Clerk RS256 verificado; ver auth/README-auth.md)"
                               if _strict_auth() is not None else
@@ -1461,6 +1730,52 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._not_found()
 
+    @staticmethod
+    def _inworld_stream_a_audio(data: bytes):
+        """Decodifica el stream NDJSON de Inworld TTS a audio crudo (v42/v43).
+
+        El upstream devuelve una linea JSON por chunk:
+        {"result": {"audioContent": "<base64>", "usage": {...}}}.
+        El formato del audio depende de audioConfig (v43, G-22):
+        sin audioConfig el upstream sirve MP3 (FF FB, verificado en
+        vivo en v42: 2 llamadas, 6 lineas, 34.944 B); con audioConfig
+        LINEAR16 sirve WAV (RIFF, verificado en vivo en v43:
+        Mark 224.860 B y Omar 213.340 B). Si el cuerpo no es un
+        stream JSON-lines (p. ej. MP3 crudo), devuelve None y el
+        llamador sirve el cuerpo tal cual (sin regresion).
+        """
+        try:
+            text = data.decode("utf-8", errors="strict")
+        except UnicodeDecodeError:
+            return None
+        chunks = []
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except ValueError:
+                return None
+            ac = (obj.get("result") or {}).get("audioContent")
+            if not isinstance(ac, str):
+                return None
+            try:
+                chunks.append(base64.b64decode(ac, validate=True))
+            except Exception:  # noqa: BLE001
+                return None
+        if not chunks:
+            return None
+        return b"".join(chunks)
+
+    @staticmethod
+    def _audio_content_type(data: bytes):
+        """Tipo MIME por magic bytes (v43, G-22): RIFF -> audio/wav,
+        frame MP3 / ID3 -> audio/mpeg; resto -> audio/mpeg."""
+        if data[:4] == b"RIFF":
+            return "audio/wav"
+        return "audio/mpeg"
+
     def _local_tts(self):
         payload, _ = self._read_json()
         if not _key_present("INWORLD_API_KEY"):
@@ -1473,25 +1788,40 @@ class Handler(BaseHTTPRequestHandler):
                                  "nota": "Ejemplo MOCK, nunca audio real."}}
             self._send_json(status, obj)
             return
-        # Con clave: intento real contra Inworld (esquema de auth NO VERIFICADO
-        # en el material; si el upstream responde 4xx se devuelve 502 honesto).
+        # Con clave: intento real contra Inworld (esquema de auth VERIFICADO
+        # en vivo en v42: Bearer + voice:stream, voz Mark,
+        # inworld-tts-1.5-mini; el upstream devuelve JSON-lines con
+        # audioContent base64, decodificado por
+        # _inworld_stream_a_audio; si el upstream responde 4xx se
+        # devuelve 502 honesto). v43 (G-22): se envia audioConfig
+        # LINEAR16/48000 como el cliente real (aoe()) y la respuesta
+        # se etiqueta por magic bytes (RIFF -> audio/wav, MP3 ->
+        # audio/mpeg); sin audioConfig el upstream sirve MP3.
         text = (payload or {}).get("text", "") if isinstance(payload, dict) else ""
         import urllib.error
         req = urllib.request.Request(
             "https://api.inworld.ai/tts/v1/voice:stream",
             data=json.dumps({"text": text, "voiceId": "Mark",
-                             "modelId": "inworld-tts-1.5-mini"}).encode(),
+                             "modelId": "inworld-tts-1.5-mini",
+                             "audioConfig": {"audioEncoding": "LINEAR16",
+                                             "sampleRateHertz": 48000,
+                                             "temperature": 0.7,
+                                             "speakingRate": 1}}).encode(),
             method="POST",
             headers={"Authorization": "Bearer " + os.environ["INWORLD_API_KEY"],
                      "Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 audio = resp.read()
-            self._send_bytes(200, audio, "audio/mpeg")
+            decodificado = self._inworld_stream_a_audio(audio)
+            if decodificado is not None:
+                audio = decodificado
+            self._send_bytes(200, audio,
+                             self._audio_content_type(audio))
         except urllib.error.HTTPError as e:
             self._send_json(502, {"ok": False, "error": "upstream_error",
                                   "status_upstream": e.code,
-                                  "detalle": "Inworld rechazo la peticion (esquema de auth no verificado)."})
+                                  "detalle": "Inworld rechazo la peticion (esquema de auth verificado en vivo en v42)."})
         except Exception as e:  # noqa: BLE001
             self._send_json(502, {"ok": False, "error": "upstream_error", "detalle": str(e)[:200]})
 
@@ -1579,6 +1909,130 @@ class Handler(BaseHTTPRequestHandler):
             "probs": probs[:200]})
 
     # -- handlers especiales --------------------------------------------
+    def _oauth_start(self, eid: str):
+        # v88 (B86/B78): authorize URL real de Discord/Twitch.
+        # El cliente real (index-DPvWmDWj.js) lee `s.url` y exige
+        # que exista ("Backend did not return a Discord/Twitch login
+        # URL."). Sin CLIENT_ID configurado -> 501
+        # sin_clave_configurada (mismo patron que B271/B272).
+        # El `state` aleatorio se guarda (tabla oauth_state, 600 s,
+        # un solo uso) y se valida en _oauth_callback.
+        # Redirect URI: env DISCORD_REDIRECT_URI /
+        # TWITCH_REDIRECT_URI si existe; si no, la URI registrada
+        # en los portales (host publico del clon en Railway).
+        # Twitch: los 32 scopes exactos de Dexter (ENTRADA-v26-
+        # captura.md §5 / B272; NO la union de 35 de Kortex).
+        # Discord: identify + guilds (INFORME-servicios.md §4.2:
+        # "al menos identify + guilds") + bot (el callback
+        # observado trae guild_id + permissions: invitacion del
+        # bot). El bitfield de permissions NO esta en el material:
+        # no se inventa; Discord lo resuelve en la pagina de
+        # autorizacion.
+        if eid == "B86":
+            provider = "discord"
+            id_name, redir_name = "DISCORD_CLIENT_ID", "DISCORD_REDIRECT_URI"
+            authorize_url = "https://discord.com/oauth2/authorize"
+            scopes = DISCORD_SCOPES
+            redir_default = DISCORD_REDIRECT_URI_DEFAULT
+        else:  # B78
+            provider = "twitch"
+            id_name, redir_name = "TWITCH_CLIENT_ID", "TWITCH_REDIRECT_URI"
+            authorize_url = "https://id.twitch.tv/oauth2/authorize"
+            scopes = TWITCH_SCOPES_DEXTER
+            redir_default = TWITCH_REDIRECT_URI_DEFAULT
+        if not _key_present(id_name):
+            self._send_json(501, {"ok": False, "error": "sin_clave_configurada",
+                                  "detalle": f"Falta {id_name}. La authorize URL OAuth no se puede construir sin ella."})
+            return
+        redir = os.environ.get(redir_name) or redir_default
+        state = _oauth_state_guardar(provider)
+        params = {"client_id": os.environ[id_name],
+                  "redirect_uri": redir,
+                  "response_type": "code",
+                  "scope": " ".join(scopes),
+                  "state": state}
+        url = authorize_url + "?" + urllib.parse.urlencode(params)
+        self._send_json(200, {"ok": True, "url": url})
+
+    def _oauth_callback(self, eid: str, query: dict):
+        # v41 (B271/B272, Kortex AI): canje del `code` OAuth.
+        # Respuesta real NO observada (v39): sin `code` -> 400
+        # bad_body; sin client secret/id configurados -> 501
+        # sin_clave_configurada (patron _voz_con_clave); con
+        # secret -> POST real al token endpoint del proveedor.
+        # En exito se devuelve solo un resumen SIN tokens (los
+        # tokens nunca se devuelven ni se registran); los tokens
+        # NO se persisten en v41 (TODO en
+        # docs-servicios/integracion-kortex-v41.md). Fallo del
+        # upstream o de red -> 502 upstream_error.
+        if eid == "B271":
+            provider = "discord"
+            token_url = "https://discord.com/api/oauth2/token"
+            secret_name, id_name, redir_name = (
+                "DISCORD_CLIENT_SECRET", "DISCORD_CLIENT_ID",
+                "DISCORD_REDIRECT_URI")
+        else:  # B272
+            provider = "twitch"
+            token_url = "https://id.twitch.tv/oauth2/token"
+            secret_name, id_name, redir_name = (
+                "TWITCH_CLIENT_SECRET", "TWITCH_CLIENT_ID",
+                "TWITCH_REDIRECT_URI")
+        code = query.get("code")
+        if not isinstance(code, str) or not code:
+            self._send_json(400, {"ok": False, "error": "bad_body",
+                                  "detalle": "Se espera ?code=... (callback OAuth)."})
+            return
+        if not _key_present(secret_name) or not _key_present(id_name):
+            falta = secret_name if not _key_present(secret_name) else id_name
+            self._send_json(501, {"ok": False, "error": "sin_clave_configurada",
+                                  "detalle": f"Falta {falta}. El canje del code OAuth no se puede hacer sin ella."})
+            return
+        # v88 (B86/B78): el `state` que el inicio guardo al generar la
+        # authorize URL se valida aqui (un solo uso, 600 s). Sin state
+        # o con state desconocido/caducado -> 400 bad_state (no se
+        # llega al canje). La validacion va DESPUES del 501: sin
+        # claves el callback sigue en 501 (test_69 pinna ese orden).
+        state = query.get("state")
+        if not isinstance(state, str) or not state:
+            self._send_json(400, {"ok": False, "error": "bad_state",
+                                  "detalle": "Falta state en el callback."})
+            return
+        if not _oauth_state_consumir(provider, state):
+            self._send_json(400, {"ok": False, "error": "bad_state",
+                                  "detalle": "state desconocido o caducado."})
+            return
+        form = {"grant_type": "authorization_code", "code": code,
+                "client_id": os.environ[id_name],
+                "client_secret": os.environ[secret_name]}
+        redir = os.environ.get(redir_name)
+        if redir:
+            form["redirect_uri"] = redir
+        import urllib.error
+        data = urllib.parse.urlencode(form).encode()
+        req = urllib.request.Request(
+            token_url, data=data, method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                obj = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            self._send_json(502, {"ok": False, "error": "upstream_error",
+                                  "status_upstream": e.code,
+                                  "detalle": f"El proveedor {provider} rechazo el canje del code."})
+            return
+        except Exception as e:  # noqa: BLE001
+            self._send_json(502, {"ok": False, "error": "upstream_error",
+                                  "detalle": str(e)[:200]})
+            return
+        if not isinstance(obj, dict) or "access_token" not in obj:
+            self._send_json(502, {"ok": False, "error": "upstream_error",
+                                  "detalle": f"El proveedor {provider} no devolvio access_token."})
+            return
+        self._send_json(200, {"ok": True, "provider": provider,
+                              "token_type": obj.get("token_type"),
+                              "expires_in": obj.get("expires_in"),
+                              "scope": obj.get("scope")})
+
     def _especial(self, ep: dict, params: dict, query: dict, path: str):
         eid = ep["id"]
         method = self.command
@@ -1614,6 +2068,12 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             self._send_json(200, {"ok": True, "unlocked": unlocked,
                                   "gate_enabled": False})
+            return
+        if eid in ("B271", "B272"):  # v41 (callbacks OAuth: canje del code)
+            self._oauth_callback(eid, query)
+            return
+        if eid in ("B78", "B86"):  # v88 (inicio OAuth: authorize URL real)
+            self._oauth_start(eid)
             return
         if eid == "B77":  # POST /v1/desktop/ui-updates (OBSERVADO, 22 B)
             payload, _ = self._read_json()
@@ -1696,14 +2156,30 @@ class Handler(BaseHTTPRequestHandler):
             return
         if eid in ("T01", "T02"):  # Sentry envelope (intake local)
             raw = self._read_body()
+            # OBSERVADO (v18, sin-sondeo-v18.md §2): el ingest real
+            # responde 200 con cuerpo "{}" (2 B; trafico v3, flows.json
+            # idx 50 + respuestas/0049-resp.bin, sha 44136fa3...) cuando
+            # el envelope lleva DSN valido. Sin DSN responde 401 con
+            # el cuerpo Sentry exacto (99 B, sha e4ac73bd...;
+            # sin-sondeo-v18/T02-sentry.curl-body). v43: el DSN se lee
+            # de la primera linea del envelope (cabecera JSON); sin
+            # DSN no se almacena nada (el real lo rechaza).
+            _dsn_ok = False
+            try:
+                _primera = raw.split(b"\n", 1)[0].strip()
+                _cab = json.loads(_primera) if _primera else None
+                _dsn_ok = isinstance(_cab, dict) and bool(_cab.get("dsn"))
+            except Exception:  # noqa: BLE001
+                _dsn_ok = False
+            if not _dsn_ok:
+                self._send_bytes(401, SENTRY_401_BODY, "application/json",
+                                 api_headers=False)
+                return
             with DB_LOCK:
                 DB.execute("INSERT INTO eventos_telemetria(fuente, cuerpo) VALUES(?,?)",
                            ("sentry", raw[:1000000].decode("utf-8", "replace")))
                 DB.commit()
-            # OBSERVADO (v18, sin-sondeo-v18.md §2): el ingest real
-            # responde 200 con cuerpo "{}" (2 B; trafico v3, flows.json
-            # idx 50 + respuestas/0049-resp.bin, sha 44136fa3...). El
-            # cliente lo ignora (fire-and-forget); el envelope queda
+            # El cliente lo ignora (fire-and-forget); el envelope queda
             # almacenado en eventos_telemetria como antes.
             self._send_json(200, {})
             return
@@ -1768,7 +2244,7 @@ class Handler(BaseHTTPRequestHandler):
                         "nota": "Ejemplo MOCK, nunca una clave real."}})
                 return
             status, obj = _http_json(
-                "https://api.openai.com/v1/realtime/transcription_sessions",
+                OPENAI_API_ORIGIN + "/v1/realtime/transcription_sessions",
                 {"model": "gpt-4o-transcribe"},
                 {"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]})
             if status == 0 or status >= 400:
@@ -1933,7 +2409,11 @@ class Handler(BaseHTTPRequestHandler):
             row = DB.execute("SELECT ticket FROM tickets_sse WHERE ticket=?", (ticket,)).fetchone()
         if not row:
             # OBSERVADO (B91a, v37 captura Pro): 401, 37 B con cuerpo
-            # real {"ok":false,"error":"INVALID_TICKET"}.
+            # real {"ok":false,"error":"INVALID_TICKET"}. CONFIRMADO
+            # v43 en vivo (probe-b91-v43.py): el vivo devuelve 37 B
+            # en 4/4 formas (con/sin X-API-Key, Accept sse/json,
+            # ticket test y 22 ceros), sha ed808a9e... == clon; el
+            # "401 0 B" del sondeo era un artefacto de lectura.
             self._send_json(401, {"ok": False, "error": "INVALID_TICKET"})
             return
         self.send_response(200)
@@ -2184,7 +2664,19 @@ class Handler(BaseHTTPRequestHandler):
             "B111": {"MOCK": True, "descripcion": "[MOCK] descripcion de pantalla de ejemplo",
                      "nota": "Ejemplo MOCK, nunca un analisis real."},
         }[eid]
-        if not _key_present(key_name):
+        openai_key = os.environ.get("OPENAI_API_KEY", "")
+        puter_token = os.environ.get("PUTER_AUTH_TOKEN", "")
+        if eid in ("B108", "B111"):
+            # v65: puente Puter — sin OPENAI_API_KEY, B108/B111 usan
+            # PUTER_AUTH_TOKEN (POST /drivers/call, verificado en vivo).
+            if not openai_key and not puter_token:
+                self._send_json(501, {
+                    "ok": False, "error": "sin_clave_configurada",
+                    "detalle": "Falta OPENAI_API_KEY o PUTER_AUTH_TOKEN. "
+                               f"{desc} no se puede llamar sin ninguna de las dos.",
+                    "mock_ejemplo": mock})
+                return
+        elif not _key_present(key_name):
             self._send_json(501, {
                 "ok": False, "error": "sin_clave_configurada",
                 "detalle": f"Falta {key_name}. {desc} no se puede llamar sin ella.",
@@ -2192,7 +2684,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         payload, _ = self._read_json()
         payload = payload if isinstance(payload, dict) else {}
-        key = os.environ[key_name]
+        key = openai_key if eid in ("B108", "B111") else os.environ[key_name]
         if eid == "B108":
             b64 = payload.get("audio_wav_b64") or payload.get("audio_base64")
             if not b64:
@@ -2204,7 +2696,11 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 self._send_json(400, {"ok": False, "error": "bad_audio"})
                 return
-            status, obj = _multipart_transcribe(key, wav)
+            if puter_token and not openai_key:
+                # v65: STT por el puente Puter (gpt-4o-transcribe).
+                status, obj = _puter_stt(puter_token, wav)
+            else:
+                status, obj = _multipart_transcribe(key, wav)
             if status == 0 or status >= 400:
                 self._send_json(502, {"ok": False, "error": "upstream_error",
                                       "status_upstream": status, "detalle": str(obj)[:300]})
@@ -2214,7 +2710,7 @@ class Handler(BaseHTTPRequestHandler):
         if eid == "B109":
             purpose = query.get("purpose", payload.get("purpose", "realtime"))
             if "transcri" in purpose:
-                url, body = ("https://api.openai.com/v1/realtime/transcription_sessions",
+                url, body = (OPENAI_API_ORIGIN + "/v1/realtime/transcription_sessions",
                              {"model": "gpt-4o-transcribe"})
             elif purpose in ("read_aloud", "xai", "grok"):
                 # xAI (v6): acuñar efímera real (ver _b109_xai). El
@@ -2224,7 +2720,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._b109_xai()
                 return
             else:
-                url, body = ("https://api.openai.com/v1/realtime/sessions",
+                url, body = (OPENAI_API_ORIGIN + "/v1/realtime/sessions",
                              {"model": "gpt-4o-realtime-preview"})
             status, obj = _http_json(url, body, {"Authorization": "Bearer " + key})
             if status == 0 or status >= 400:
@@ -2237,14 +2733,18 @@ class Handler(BaseHTTPRequestHandler):
             img = payload.get("image_base64", "")
             mime = payload.get("mime_type", "image/png")
             question = payload.get("question", "Describe lo que se ve en la pantalla.")
-            status, obj = _http_json(
-                "https://api.openai.com/v1/chat/completions",
-                {"model": "gpt-4o",
-                 "messages": [{"role": "user", "content": [
-                     {"type": "text", "text": question},
-                     {"type": "image_url",
-                      "image_url": {"url": f"data:{mime};base64,{img}"}}]}]},
-                {"Authorization": "Bearer " + key})
+            if puter_token and not openai_key:
+                # v65: vision por el puente Puter (gpt-4o).
+                status, obj = _puter_chat_vision(puter_token, img, mime, question)
+            else:
+                status, obj = _http_json(
+                    OPENAI_API_ORIGIN + "/v1/chat/completions",
+                    {"model": "gpt-4o",
+                     "messages": [{"role": "user", "content": [
+                         {"type": "text", "text": question},
+                         {"type": "image_url",
+                          "image_url": {"url": f"data:{mime};base64,{img}"}}]}]},
+                    {"Authorization": "Bearer " + key})
             if status == 0 or status >= 400:
                 self._send_json(502, {"ok": False, "error": "upstream_error",
                                       "status_upstream": status, "detalle": str(obj)[:300]})
@@ -2655,7 +3155,7 @@ def main():
             print(f"[clon] mock realtime {canal}: {url}", flush=True)
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"[clon] {VERSION} en http://{args.host}:{args.port} "
-          f"(router {len(ENDPOINTS)}/{len(ENDPOINTS)}, DB {DB_PATH}, OTA {OTA_DIR})", flush=True)
+          f"(router {len(ENDPOINTS)}/{len(ENDPOINTS)}, DB {DB_PATH}, OTA {OTA_DIR}, solo localhost)", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
