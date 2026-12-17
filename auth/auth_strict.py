@@ -7,9 +7,11 @@ nunca se imprime; solo se lee del archivo).
 
 Semantica
 ---------
-- Sin `STRICT_AUTH=1` en el entorno, este modulo NO se activa: el clon se
-  comporta exactamente como en v2 (modo desarrollo, sin verificacion JWT).
-- Con `STRICT_AUTH=1`, cada request a uno de los 158 endpoints de
+- v89 (G-23, decision de javier 2026-12-07): estricto POR DEFECTO. Sin
+  `DEXTER_CLON_DEV=1` en el entorno, este modulo SE activa: el clon
+  exige JWT como el real. Con `DEXTER_CLON_DEV=1`, modo desarrollo v2
+  (sin verificacion JWT). `STRICT_AUTH=1` fuerza estricto aunque DEV=1.
+- En modo estricto, cada request a uno de los 158 endpoints de
   `401-observados.json` (los 159 del sondeo menos B91 SSE, que ya gestiona
   `server.py` con 401 y cuerpo vacio) exige un Bearer JWT Clerk valido:
   sin token, con token malformado, con firma invalida, expirado o con
@@ -38,7 +40,7 @@ Uso (ver `auth/INTEGRACION.md` para el enganche exacto en `server.py`):
 
     from auth.auth_strict import StrictAuth
     strict = StrictAuth.from_files()          # lee jwks + tabla 401
-    if strict.enabled:                        # STRICT_AUTH=1
+    if strict.enabled:                        # por defecto v89 (G-23)
         r = strict.check(eid, self.headers.get("Authorization"))
         if r is not None:
             status, body = r
@@ -70,12 +72,16 @@ _SHA256_DIGESTINFO_PREFIX = bytes.fromhex(
     "3031300d060960864801650304020105000420")
 
 ENV_STRICT = "STRICT_AUTH"
+ENV_DEV = "DEXTER_CLON_DEV"
 ENV_ISSUER = "DEXTER_CLERK_ISSUER"
 
 
 def strict_enabled() -> bool:
-    """True solo si STRICT_AUTH=1 (cualquier otro valor = modo dev v2)."""
-    return os.environ.get(ENV_STRICT) == "1"
+    """True por defecto (v89, G-23); False solo con DEXTER_CLON_DEV=1
+    sin STRICT_AUTH=1 explicito."""
+    if os.environ.get(ENV_DEV) == "1" and os.environ.get(ENV_STRICT) != "1":
+        return False
+    return True
 
 
 def issuer_esperado() -> str:
@@ -229,7 +235,7 @@ class StrictAuth:
               ahora: float | None = None) -> tuple[int, dict] | None:
         """None = dejar pasar; (401, cuerpo_observado) = rechazar.
 
-        Solo actua si STRICT_AUTH=1 y el endpoint esta en la tabla 401.
+        Solo actua en modo estricto (por defecto v89) y si el endpoint esta en la tabla 401.
         """
         if not self.enabled:
             return None

@@ -1,4 +1,4 @@
-# Kortex backend (clon Dexter v39) — Python 3 stdlib, sin dependencias.
+# Kortex backend (clon Dexter v96) — Python 3 stdlib, sin dependencias.
 # Railway usa este Dockerfile (ver railway.json: builder DOCKERFILE).
 # El Procfile queda como alternativa para el builder Nixpacks.
 FROM python:3.12-slim

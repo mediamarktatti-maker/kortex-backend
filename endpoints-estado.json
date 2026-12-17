@@ -7,8 +7,7 @@
    "externo_501": 14,
    "no_http": 4,
    "persistido": 158,
-   "real_local": 121,
-   "sin_implementar": 5
+   "real_local": 126
   },
   "por_grupo": {
    "backend": 282,
@@ -22,7 +21,7 @@
    "inferido": 143,
    "observado": 165
   },
-  "local_http": 285
+  "local_http": 290
  },
  "endpoints": [
   {
@@ -2729,8 +2728,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B265",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "real_local",
+   "local": true,
    "metodo": "POST",
    "ruta": "/auto-blur/session/start"
   },
@@ -2738,8 +2737,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B266",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "real_local",
+   "local": true,
    "metodo": "POST",
    "ruta": "/auto-blur/session/end"
   },
@@ -2747,8 +2746,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B267",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "real_local",
+   "local": true,
    "metodo": "GET",
    "ruta": "/auto-blur/status"
   },
@@ -2756,8 +2755,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B268",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "real_local",
+   "local": true,
    "metodo": "POST",
    "ruta": "/auto-blur/notice"
   },
@@ -2765,8 +2764,8 @@
    "estado": "inferido",
    "grupo": "backend",
    "id": "B269",
-   "implementacion": "sin_implementar",
-   "local": false,
+   "implementacion": "real_local",
+   "local": true,
    "metodo": "POST",
    "ruta": "/billing/blur-hours"
   },

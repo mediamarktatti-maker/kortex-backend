@@ -13672,7 +13672,7 @@
    "metodo": "GET",
    "ruta": "{feed}/latest.yml",
    "base": "{feed} (de app-update.yml: url; beta o prod en R2)",
-   "estado": "inferido",
+   "estado": "observado",
    "call_site": "src-main/main.js:68420-68520 (VI, yxe, vxe; autoUpdater electron-updater)",
    "headers_requeridos": [],
    "body": {
@@ -13681,7 +13681,7 @@
     "campos": []
    },
    "respuesta": {
-    "origen": "inferido_del_cliente",
+    "origen": "observado",
     "campos_leidos_por_el_cliente": [
      "version",
      "files",
@@ -13701,7 +13701,7 @@
     }
    ],
    "timeout_reintentos": "Comprobacion con throttle (VI) y estados por IPC app:update:*. move-to-prod espera hasta 30s a que no haya check en curso.",
-   "notas": "Update de la app (electron-updater, provider generic). Feed base R2: https://pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev/prod (segun v6; el listado ?list-type=2&prefix=prod/ devolvio 404). La URL del feed sale de app-update.yml (url: ...); beta se mueve a prod cambiando /beta por /prod (move-to-prod, con marcador update-feed-moved-to-prod). Nombres de manifiesto (latest.yml / latest-mac.yml) inferidos por el SDK electron-updater: no hay literales en el codigo Dexter. Solo si la app esta empaquetada (isPackaged); autoDownload true, autoInstallOnAppQuit true, disableDifferentialDownload true, logger console.",
+   "notas": "Update de la app (electron-updater, provider generic). Feed base R2: https://pub-74bbdb71b8694c30a1d545f83a85ed5e.r2.dev/prod (segun v6; el listado ?list-type=2&prefix=prod/ devolvio 404). La URL del feed sale de app-update.yml (url: ...); beta se mueve a prod cambiando /beta por /prod (move-to-prod, con marcador update-feed-moved-to-prod). Nombres de manifiesto (latest.yml / latest-mac.yml) inferidos por el SDK electron-updater: no hay literales en el codigo Dexter. Solo si la app esta empaquetada (isPackaged); autoDownload true, autoInstallOnAppQuit true, disableDifferentialDownload true, logger console. G-25 (v89): OBSERVADO — el latest.yml real se ha leido directamente en 73 ventanas de feed (200, 357 B, sha dcee3111; version/files/path/sha512 del cuerpo real) y en 65 sesiones del cliente; no solo inferido del call site del cliente.",
    "observado_trafico_v3": null,
    "literal_en_cliente_js": {
     "encontrado": false,
